@@ -116,6 +116,7 @@ function sagnis_hide_wordpress_news_widget() {
 require_once __DIR__ . '/about.php';
 require_once __DIR__ . '/privacy.php';
 require_once __DIR__ . '/info-pages.php';
+require_once __DIR__ . '/calls-home.php';
 
 add_action( 'admin_enqueue_scripts', 'sagnis_admin_enqueue_styles' );
 add_action( 'admin_init', 'sagnis_replace_welcome_panel_hook', 5 );
