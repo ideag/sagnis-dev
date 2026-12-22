@@ -25,6 +25,13 @@ required_files=(
 	"wp-config-sample.php"
 	"wp-admin/install.php"
 	"wp-includes/version.php"
+	"wp-includes/sagnis/bootstrap.php"
+	"wp-includes/sagnis/brand.php"
+	"wp-includes/sagnis/assets/sagnis-logo.svg"
+	"wp-includes/sagnis/assets/login.css"
+	"wp-includes/sagnis/installer.php"
+	"wp-admin/sagnis/bootstrap.php"
+	"wp-admin/sagnis/about.php"
 )
 
 for file in "${required_files[@]}"; do
@@ -36,6 +43,11 @@ done
 
 if [[ ! -d "${BUILD_DIR}/wp-content" ]]; then
 	echo "Build output is missing wp-content. Run 'npm run build' first." >&2
+	exit 1
+fi
+
+if [[ -e "${BUILD_DIR}/wp-content/plugins/hello.php" ]]; then
+	echo "Build output contains bundled Hello Dolly (hello.php), which Sagnis excludes." >&2
 	exit 1
 fi
 
@@ -63,6 +75,10 @@ cp -R "${BUILD_DIR}" "${STAGING_DIR}/wordpress"
 
 unzip -tq "${ARCHIVE_PATH}"
 unzip -Z1 "${ARCHIVE_PATH}" | grep '^wordpress/wp-includes/version.php$' >/dev/null
+if unzip -Z1 "${ARCHIVE_PATH}" | grep -E '^wordpress/wp-content/plugins/hello\.php$' >/dev/null; then
+	echo "Archive contains excluded Hello Dolly plugin file." >&2
+	exit 1
+fi
 
 OUTSIDE_ENTRIES="$(unzip -Z1 "${ARCHIVE_PATH}" | grep -Ev '^wordpress(/|$)' || true)"
 if [[ -n "${OUTSIDE_ENTRIES}" ]]; then
