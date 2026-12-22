@@ -85,5 +85,35 @@ function sagnis_add_vector_favicon() {
 	}
 }
 
+/**
+ * Limits admin bar site icons to real administrator-uploaded site icons.
+ *
+ * Sagnis substitutes fallback tree PNGs via get_site_icon_url, which makes core's
+ * has_site_icon() return true even when no custom icon exists. Returning false here
+ * keeps the site-name home/dashboard icon visible (no has-site-icon class) and lets
+ * core render its default blavatar for my-sites instead of a dark fallback tree PNG.
+ *
+ * @param bool $show_site_icons Whether core should show site icons in the toolbar.
+ * @return bool
+ */
+function sagnis_filter_admin_bar_show_site_icons( $show_site_icons ) {
+	if ( ! $show_site_icons ) {
+		return false;
+	}
+
+	$site_icon_id = (int) get_option( 'site_icon' );
+	if ( $site_icon_id <= 0 ) {
+		return false;
+	}
+
+	$image = wp_get_attachment_image_src( $site_icon_id, array( 32, 32 ) );
+	if ( empty( $image[0] ) || sagnis_is_fallback_site_icon_url( $image[0] ) ) {
+		return false;
+	}
+
+	return true;
+}
+
 add_filter( 'get_site_icon_url', 'sagnis_filter_site_icon_url', 10, 3 );
 add_action( 'wp_head', 'sagnis_add_vector_favicon', 1 );
+add_filter( 'wp_admin_bar_show_site_icons', 'sagnis_filter_admin_bar_show_site_icons' );
