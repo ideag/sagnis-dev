@@ -166,6 +166,6 @@
 		"brand:verify": "node branding/verify-assets.mjs",
 		"patches:apply": "bash tools/sagnis/patches.sh apply",
 		"patches:verify": "bash tools/sagnis/patches.sh verify",
-		"test:sagnis": "node branding/verify-assets.mjs && bash tools/sagnis/patches.sh verify && php tests/sagnis/brand-tests.php"
+		"test:sagnis": "node branding/verify-assets.mjs && bash tools/sagnis/patches.sh verify && php tests/sagnis/brand-tests.php && php tests/sagnis/issue11-tests.php"
 	}
 }
