@@ -1,0 +1,72 @@
+// Sagnis admin color scheme.
+//
+// Compiled against WordPress's own admin scheme Sass (src/wp-admin/css/colors/_admin.scss)
+// so selectors, focus states, and menu structure match core schemes without forking them.
+
+
+$theme-color: #2F5D3A; // Forest
+$theme-darker-10: #254D2F; // Darker forest for hover/pressed states
+$theme-darker-20: #1D3D25; // Deeper forest for active states
+
+@use "../../../src/wp-admin/css/colors/variables" with (
+	$scheme-name: "sagnis",
+	$base-color: #3D2D22,
+	$highlight-color: #2F5D3A,
+	$notification-color: #5A3E2B,
+	$button-color: #2F5D3A,
+	$button-text-color: #FFFFFF,
+	$link: #2F5D3A,
+	$link-focus: #1F4028,
+	$form-checked: #2F5D3A,
+	$icon-color: #F5F1E8,
+	$menu-text: #FFFFFF,
+	$menu-icon: #F5F1E8,
+	$menu-background: #3D2D22,
+	$menu-highlight-text: #FFFFFF,
+	$menu-highlight-icon: #FFFFFF,
+	$menu-highlight-background: #2F5D3A,
+	$menu-current-text: #FFFFFF,
+	$menu-current-icon: #FFFFFF,
+	$menu-current-background: #2F5D3A,
+	$menu-submenu-text: #E6DCC8,
+	$menu-submenu-background: #2B2018,
+	$menu-submenu-focus-text: #BFE3B5,
+	$menu-submenu-current-text: #FFFFFF,
+	$menu-bubble-text: #FFFFFF,
+	$menu-bubble-background: #5A3E2B,
+	$menu-bubble-current-text: #FFFFFF,
+	$menu-collapse-text: #F5F1E8,
+	$menu-collapse-icon: #F5F1E8,
+	$menu-collapse-focus-text: #FFFFFF,
+	$menu-collapse-focus-icon: #FFFFFF,
+	$custom-welcome-panel: "false",
+	$dashboard-accent-1: #5A3E2B,
+	$dashboard-accent-2: #2F5D3A,
+	$dashboard-icon-background: #2F5D3A
+);
+
+@use "../../../src/wp-admin/css/colors/_admin.scss";
+
+// CSS custom properties used by wp-admin buttons, tabs, focus rings, and controls
+// (core base-styles sets these per body.admin-color-<scheme>).
+body.admin-color-sagnis {
+	--wp-admin-theme-color: #{$theme-color};
+	--wp-admin-theme-color--rgb: 47, 93, 58;
+	--wp-admin-theme-color-darker-10: #{$theme-darker-10};
+	--wp-admin-theme-color-darker-10--rgb: 37, 77, 47;
+	--wp-admin-theme-color-darker-20: #{$theme-darker-20};
+	--wp-admin-theme-color-darker-20--rgb: 29, 61, 37;
+	--wp-admin-border-width-focus: 2px;
+}
+
+@media (min-resolution: 192dpi) {
+	body.admin-color-sagnis {
+		--wp-admin-border-width-focus: 1.5px;
+	}
+}
+
+// Warm cream subtle accent for inactive hover accents without reducing contrast.
+body.admin-color-sagnis .wrap .add-new-h2:hover,
+body.admin-color-sagnis .wrap .add-new-h2:focus {
+	border-color: #2F5D3A;
+}
