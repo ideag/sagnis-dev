@@ -26,13 +26,17 @@
 
 #welcome-panel .welcome-panel-close {
 	color: #FFFFFF;
+	text-decoration: none;
 	z-index: 2;
 }
 
 #welcome-panel .welcome-panel-close:hover,
 #welcome-panel .welcome-panel-close:focus {
 	color: #F5F1E8;
-	text-decoration: underline;
+	text-decoration: none;
+	outline: 1px solid rgba(255, 255, 255, 0.65);
+	outline-offset: 3px;
+	border-radius: 3px;
 }
 
 #welcome-panel .sagnis-wp-welcome {
