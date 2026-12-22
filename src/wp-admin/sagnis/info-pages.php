@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return true
  */
-function sagnis_replace_privacy_page() {
+function sagnis_should_replace_about_privacy_body() {
 	return true;
 }
 
@@ -25,7 +25,7 @@ function sagnis_replace_privacy_page() {
  *
  * @return true
  */
-function sagnis_replace_contribute_page() {
+function sagnis_should_replace_about_contribute_body() {
 	return true;
 }
 
@@ -58,7 +58,7 @@ function sagnis_info_page_tabs( $active_tab ) {
 /**
  * Renders the Sagnis About -> Privacy page.
  */
-function sagnis_render_privacy_page() {
+function sagnis_render_about_privacy_body() {
 	?>
 	<div class="wrap about__container sagnis-about">
 		<div class="about__header">
@@ -120,7 +120,7 @@ function sagnis_render_privacy_page() {
 /**
  * Renders the Sagnis About -> Get Involved page.
  */
-function sagnis_render_contribute_page() {
+function sagnis_render_about_contribute_body() {
 	?>
 	<div class="wrap about__container sagnis-about">
 		<div class="about__header">
@@ -197,7 +197,7 @@ function sagnis_render_contribute_page() {
 	<?php
 }
 
-add_filter( 'sagnis_privacy_page_replaced', 'sagnis_replace_privacy_page' );
-add_action( 'sagnis_privacy_page', 'sagnis_render_privacy_page' );
-add_filter( 'sagnis_contribute_page_replaced', 'sagnis_replace_contribute_page' );
-add_action( 'sagnis_contribute_page', 'sagnis_render_contribute_page' );
+add_filter( 'sagnis_replace_about_privacy_body', 'sagnis_should_replace_about_privacy_body' );
+add_action( 'sagnis_render_about_privacy_body', 'sagnis_render_about_privacy_body' );
+add_filter( 'sagnis_replace_about_contribute_body', 'sagnis_should_replace_about_contribute_body' );
+add_action( 'sagnis_render_about_contribute_body', 'sagnis_render_about_contribute_body' );

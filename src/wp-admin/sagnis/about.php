@@ -12,12 +12,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Replaces the default WordPress release page body on about.php.
  *
- * The filter is only applied in about.php by the Sagnis patch.
+ * The filter is applied only in about.php via patches/core/0002.
  *
  * @param bool $replaced Whether the default About content is replaced.
  * @return bool
  */
-function sagnis_replace_about_page( $replaced ) {
+function sagnis_should_replace_about_body( $replaced ) {
 	unset( $replaced );
 	return true;
 }
@@ -25,7 +25,7 @@ function sagnis_replace_about_page( $replaced ) {
 /**
  * Renders the Sagnis About page content while reusing core About layout classes.
  */
-function sagnis_render_about_page() {
+function sagnis_render_about_body() {
 	$sagnis_version = sagnis_version();
 	$wp_compat      = sagnis_wordpress_compatibility_version();
 	?>
@@ -135,5 +135,5 @@ function sagnis_render_about_page() {
 	<?php
 }
 
-add_filter( 'sagnis_about_page_replaced', 'sagnis_replace_about_page' );
-add_action( 'sagnis_about_page', 'sagnis_render_about_page' );
+add_filter( 'sagnis_replace_about_body', 'sagnis_should_replace_about_body' );
+add_action( 'sagnis_render_about_body', 'sagnis_render_about_body' );
