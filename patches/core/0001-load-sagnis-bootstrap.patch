@@ -1,0 +1,14 @@
+diff --git a/src/wp-settings.php b/src/wp-settings.php
+index a38eacc..6441e70 100644
+--- a/src/wp-settings.php
++++ b/src/wp-settings.php
+@@ -153,6 +153,9 @@ wp_start_object_cache();
+ // Attach the default filters.
+ require ABSPATH . WPINC . '/default-filters.php';
+ 
++// Sagnis: load distribution identity and beta policies (patches/core/0001-load-sagnis-bootstrap.patch).
++require ABSPATH . WPINC . '/sagnis/bootstrap.php';
++
+ // Initialize multisite if enabled.
+ if ( is_multisite() ) {
+ 	require ABSPATH . WPINC . '/class-wp-site-query.php';
