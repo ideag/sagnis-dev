@@ -115,6 +115,7 @@ wp-tests-config.php
 *.rej
 *.orig
 *.patch
+!/patches/core/*.patch
 *.diff
 .svn
 !/src/js/_enqueues/vendor
