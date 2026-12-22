@@ -1,0 +1,19 @@
+{
+  "source": "branding/source/reference.png",
+  "trace": "branding/source/reference-trace.svg",
+  "palette": "branding/palette.json",
+  "background": "transparent",
+  "colors": {
+    "original": "#000000",
+    "inverse": "#FFFFFF"
+  },
+  "files": [
+    "branding/svg/sagnis-logo.svg",
+    "branding/svg/sagnis-logo-white.svg",
+    "branding/svg/sagnis-icon.svg",
+    "branding/svg/sagnis-icon-white.svg",
+    "branding/svg/sagnis-wordmark.svg",
+    "branding/svg/sagnis-wordmark-white.svg",
+    "branding/svg/favicon.svg"
+  ]
+}

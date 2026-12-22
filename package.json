@@ -160,6 +160,9 @@
 		"gutenberg:verify": "node tools/gutenberg/utils.js",
 		"gutenberg:download": "node tools/gutenberg/download.js && npm run build:gutenberg",
 		"package:zip": "bash tools/sagnis/package.sh",
-		"package:test": "bash tools/sagnis/package.sh test"
+		"package:test": "bash tools/sagnis/package.sh test",
+		"brand:generate": "node branding/generate-assets.mjs",
+		"brand:generate:svg": "node branding/generate-assets.mjs --svg-only",
+		"brand:verify": "node branding/verify-assets.mjs"
 	}
 }

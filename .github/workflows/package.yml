@@ -38,6 +38,9 @@ jobs:
       - name: Set up npm
         uses: ./.github/actions/setup-npm
 
+      - name: Verify brand assets
+        run: npm run brand:verify
+
       - name: Read Gutenberg lock
         id: gutenberg
         run: |
