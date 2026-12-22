@@ -298,7 +298,11 @@ $GLOBALS['pagenow'] = 'install.php';
 __test_assert( sagnis_filter_installer_gettext( 'WordPress &rsaquo; Installation', 'WordPress &rsaquo; Installation' ) === 'Sagnis &rsaquo; Installation', 'Installer _e() title is translated to Sagnis.' );
 __test_assert( sagnis_filter_installer_gettext( 'WordPress', 'WordPress' ) === 'Sagnis', 'Installer #logo _e() text becomes Sagnis.' );
 __test_assert( sagnis_filter_installer_gettext( 'Install WordPress', 'Install WordPress' ) === 'Install Sagnis', 'Installer submit button becomes Install Sagnis.' );
-__test_assert( ! str_contains( sagnis_filter_installer_gettext( 'Welcome to the famous five-minute WordPress installation process!', 'Welcome to the famous five-minute WordPress installation process! Just fill in the information below and you&#8217;ll be on your way to using the most extendable and powerful personal publishing platform in the world.' ), 'WordPress' ), 'Installer welcome copy no longer mentions WordPress.' );
+$installer_welcome_source = 'Welcome to the famous five-minute WordPress installation process! Just fill in the information below and you&#8217;ll be on your way to using the most extendable and powerful personal publishing platform in the world.';
+$installer_welcome       = sagnis_filter_installer_gettext( '', $installer_welcome_source );
+__test_assert( str_contains( $installer_welcome, 'enhancement layer on top of WordPress Core' ), 'Installer welcome explains Sagnis as an enhancement layer on WordPress Core.' );
+__test_assert( str_contains( $installer_welcome, sagnis_version() ) && str_contains( $installer_welcome, 'manual core updates' ) && str_contains( $installer_welcome, 'single site by default' ), 'Installer welcome names the Sagnis version, manual core updates, and early-alpha scope.' );
+__test_assert( 0 === substr_count( $installer_welcome, '%s' ) && ! str_contains( $installer_welcome, 'personal publishing platform' ), 'Installer welcome keeps zero %s placeholders and drops stock boilerplate.' );
 __test_assert( sagnis_filter_installer_gettext( 'WordPress has been installed. Thank you, and enjoy!', 'WordPress has been installed. Thank you, and enjoy!' ) === 'Sagnis has been installed. Thank you, and enjoy!', 'Installer success message mentions Sagnis.' );
 __test_assert( false === sagnis_filter_installer_file_mod_allowed( true, 'can_install_language_pack' ), 'Language-pack installation step is skipped on installer step 0.' );
 __test_assert( true === sagnis_filter_installer_file_mod_allowed( true, 'plugin' ), 'Plugin file modification checks are not affected by installer language filter.' );
@@ -336,6 +340,21 @@ __test_assert( str_contains( $about_html, '1.0.0-alpha.1' ), 'About page shows S
 __test_assert( str_contains( $about_html, 'https://sagnis.org' ), 'About page links to sagnis.org.' );
 __test_assert( str_contains( $about_html, 'https://wordpress.org/' ), 'About page keeps factual WordPress attribution.' );
 __test_assert( ! str_contains( $about_html, 's.w.org/images/core' ), 'Sagnis About page does not load upstream feature images.' );
+__test_assert( str_contains( $about_html, 'An enhancement layer on top of WordPress Core.' ) && str_contains( $about_html, 'not just a skin and not a divergent fork' ), 'About tagline and hero lead with the enhancement-layer definition.' );
+__test_assert( str_contains( $about_html, 'Removal is an enhancement' ) && str_contains( $about_html, 'Fewer unnecessary calls home' ) && str_contains( $about_html, 'Controlled core updates and clear versions' ), 'About page covers removal/performance, data minimization, and manual update control.' );
+__test_assert( str_contains( $about_html, 'To be clear: plugin and theme update checks and downloads still connect to WordPress.org by design' ), 'About page is honest that plugin/theme updates still contact WordPress.org.' );
+__test_assert( str_contains( $about_html, 'wp_update_plugins()' ) && str_contains( $about_html, 'no_update' ) && ! str_contains( $about_html, '30128' ), 'About page cites only the shipped no_update core-bug guard, not unshipped mail-header work.' );
+__test_assert( str_contains( $about_html, 'zero plugins' ) && ! str_contains( $about_html, 'Bundled plugins' ) && ! str_contains( $about_html, 'bundled plugins' ), 'About page states bundled themes are unmodified and zero plugins are bundled.' );
+__test_assert( str_contains( $about_html, 'Roadmap direction on the way to 1.0' ) && str_contains( $about_html, 'not shipped in this alpha' ) && str_contains( $about_html, '#48' ) && str_contains( $about_html, '#49' ) && str_contains( $about_html, '#28' ), 'About page labels multisite, multilingual content, and core freshness as roadmap only.' );
+__test_assert( str_contains( $about_html, '#7' ) && str_contains( $about_html, 'beta.1' ) && str_contains( $about_html, 'not a new Sagnis feature' ), 'About page frames UI language-pack restoration as stock WP restoration targeted for beta.1.' );
+__test_assert( str_contains( $about_html, 'WordPress Foundation' ) && str_contains( $about_html, 'not endorsed by or affiliated with the WordPress Foundation' ) && str_contains( $about_html, 'contribution-rooted governance' ), 'About page includes non-affiliation notice and future governance note.' );
+__test_assert( ! str_contains( $about_html, 'earthy' ) && ! str_contains( $about_html, 'calm' ) && ! str_contains( $about_html, 'An open-source publishing platform built on WordPress' ), 'About page no longer pitches earthy palette or visual identity.' );
+__test_assert( str_contains( $about_html, 'sagnis-about-logo-card' ) && str_contains( $about_html, 'wrap about__container sagnis-about' ) && str_contains( $about_html, 'sagnis-about-resources' ) && str_contains( $about_html, admin_url( 'privacy.php' ) ), 'About page keeps logo card, wrapper classes, About nav links, and resources structure.' );
+
+ob_start();
+sagnis_render_welcome_panel();
+$welcome_panel_html = ob_get_clean();
+__test_assert( str_contains( $welcome_panel_html, 'enhancement layer on top of WordPress Core' ) && str_contains( $welcome_panel_html, 'href="' . admin_url( 'about.php' ) . '">About Sagnis</a>' ) && ! str_contains( $welcome_panel_html, 'earthy' ), 'Dashboard welcome panel explains Sagnis positioning and links to About Sagnis.' );
 
 $admin_css = file_get_contents( __DIR__ . '/../../src/wp-admin/sagnis/assets/admin.css' );
 __test_assert( str_contains( $admin_css, '.sagnis-about .about__header .about__header-title h1' ), 'Sagnis About CSS targets the h1 color override with sufficient specificity.' );
@@ -438,6 +457,25 @@ __test_assert( 'Sagnis Updates' === sagnis_filter_updates_screen_gettext( 'WordP
 $current_line = sprintf( sagnis_filter_updates_screen_gettext( '', 'Current version: %s' ), '7.2' );
 __test_assert( 'Current Sagnis version: 1.0.0-alpha.1 (WordPress compatibility 7.2)' === $current_line, 'Updates current version line reports Sagnis version and WordPress compatibility.' );
 __test_assert( str_contains( sagnis_filter_updates_screen_gettext( '', 'This site will not receive automatic updates for new versions of WordPress.' ), 'Sagnis core' ), 'Auto-update status text names Sagnis core manual updates.' );
+$updates_overview = sagnis_filter_updates_screen_gettext( '', 'On this screen, you can update to the latest version of WordPress, as well as update your themes, plugins, and translations.' );
+__test_assert( str_contains( $updates_overview, 'enhancement layer on top of WordPress Core' ) && str_contains( $updates_overview, admin_url( 'about.php' ) ) && ! str_contains( $updates_overview, '%s' ), 'Updates overview help explains Sagnis and links to About Sagnis without stray placeholders.' );
+$updates_howto = sagnis_filter_updates_screen_gettext( '', '<strong>WordPress</strong> &mdash; Updating your WordPress installation is a simple one-click procedure: just <strong>click on the &#8220;Update now&#8221; button</strong> when you are notified that a new version is available.' );
+__test_assert( str_contains( $updates_howto, 'Sagnis Core' ) && str_contains( $updates_howto, 'SHA-256' ), 'Updates how-to help explains manual verified ZIP updates and checksums.' );
+
+// Credits and Freedoms first nav tab label scoped to about.php link.
+$about_tab_source = 'What&#8217;s New';
+foreach ( array( 'credits.php', 'freedoms.php' ) as $about_screen ) {
+	$GLOBALS['pagenow'] = $about_screen;
+	__test_assert( 'About Sagnis' === $simulate_wp_gettext( $about_tab_source ), "First nav tab says About Sagnis on {$about_screen}." );
+}
+$GLOBALS['pagenow'] = 'credits.php';
+__test_assert( 'Contributors' === $simulate_wp_gettext( 'Contributors' ) && 'Credits' === $simulate_wp_gettext( 'Credits' ), 'Credits page H1 and active tab labels are untouched.' );
+$GLOBALS['pagenow'] = 'freedoms.php';
+__test_assert( 'The Four Freedoms' === $simulate_wp_gettext( 'The Four Freedoms' ), 'Freedoms page H1 is untouched.' );
+foreach ( array( 'about.php', 'index.php', 'privacy.php', 'contribute.php' ) as $other_screen ) {
+	$GLOBALS['pagenow'] = $other_screen;
+	__test_assert( $about_tab_source === $simulate_wp_gettext( $about_tab_source ), "What's New string is left unchanged outside credits.php and freedoms.php on {$other_screen}." );
+}
 
 foreach ( array( 'options-general.php', 'options-media.php', 'options-writing.php', 'profile.php', 'install.php', 'update-core.php', 'plugins.php', 'site-health.php', 'index.php' ) as $screen ) {
 	$GLOBALS['pagenow'] = $screen;
@@ -519,6 +557,8 @@ __test_assert( ! str_contains( $fake_screen->tabs['help-content']['content'], 'W
 __test_assert( str_contains( $fake_screen->sidebar, 'Sagnis Documentation' ) && ! str_contains( $fake_screen->sidebar, 'wordpress.org' ), 'Dashboard help sidebar uses Sagnis docs and support links.' );
 $GLOBALS['pagenow'] = 'index.php';
 __test_assert( 'Welcome to your Sagnis Dashboard!' === sagnis_filter_dashboard_gettext( '', 'Welcome to your WordPress Dashboard!' ), 'Dashboard overview help title says Sagnis.' );
+$dashboard_intro = $simulate_wp_gettext( 'The Dashboard is the first place you will come to every time you log into your site. It is where you will find all your WordPress tools. If you need help, just click the &#8220;Help&#8221; tab above the screen title.' );
+__test_assert( str_contains( $dashboard_intro, 'enhancement layer on top of WordPress Core' ) && str_contains( $dashboard_intro, admin_url( 'about.php' ) ), 'Dashboard overview help explains Sagnis positioning and links to About Sagnis.' );
 
 // Other admin help strings.
 $GLOBALS['pagenow'] = 'plugins.php';
@@ -541,6 +581,17 @@ __test_assert( str_contains( $contribute_page_html, 'Contribute to Sagnis' ) && 
 // readme.html
 $readme_html = file_get_contents( __DIR__ . '/../../src/readme.html' );
 __test_assert( str_contains( $readme_html, '<title>Sagnis &#8250; ReadMe</title>' ) && str_contains( $readme_html, 'license.txt' ) && ! str_contains( $readme_html, 'Matt Mullenweg' ) && ! str_contains( $readme_html, 'HelpHub' ), 'readme.html is Sagnis-branded with license attribution preserved.' );
+__test_assert( str_contains( $readme_html, '<p class="readme-subtitle">An enhancement layer on top of WordPress Core.</p>' ) && ! str_contains( $readme_html, 'earthy' ), 'readme.html tagline uses enhancement-layer positioning without palette pitch.' );
+__test_assert( str_contains( $readme_html, 'WordPress 7.2 compatibility' ) && str_contains( $readme_html, '1.0.0-alpha.1' ) && str_contains( $readme_html, 'zero plugins' ) && str_contains( $readme_html, 'not shipped in this alpha' ), 'readme.html About section covers version mapping, compatibility, zero bundled plugins, and roadmap honesty.' );
+__test_assert( str_contains( $readme_html, 'not endorsed by or affiliated with the WordPress Foundation' ), 'readme.html keeps non-affiliation and trademark attribution.' );
+
+// Repo-facing intro alignment in SAGNIS.md and README.md.
+$shared_definition = 'Sagnis is an enhancement layer on top of WordPress Core, packaged as a complete WordPress-compatible release. It improves WordPress in ways not reachable through hooks and filters alone — while maintaining compatibility with the broader WordPress ecosystem.';
+$sagnis_md = file_get_contents( __DIR__ . '/../../SAGNIS.md' );
+$readme_md = file_get_contents( __DIR__ . '/../../README.md' );
+__test_assert( str_contains( $sagnis_md, $shared_definition ) && str_contains( $readme_md, $shared_definition ), 'SAGNIS.md and README.md share the canonical enhancement-layer definition.' );
+__test_assert( str_contains( $sagnis_md, '## Governance direction' ) && str_contains( $sagnis_md, 'net-positive to the project' ) && str_contains( $sagnis_md, 'not active voting rules in current alpha builds' ), 'SAGNIS.md documents future contribution-rooted governance honestly.' );
+__test_assert( str_contains( $sagnis_md, '616b106293ce00eda335743991c001e58e8f3db3' ) && str_contains( $sagnis_md, '1.0.0-alpha.1' ), 'SAGNIS.md keeps Gutenberg lock and Sagnis version mapping intact.' );
 
 
 $GLOBALS['pagenow'] = 'site-health.php';
