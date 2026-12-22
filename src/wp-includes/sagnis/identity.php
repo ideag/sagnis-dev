@@ -1,0 +1,367 @@
+<?php
+/**
+ * Hook-based Sagnis identity for login, admin chrome, metadata, and the admin bar.
+ *
+ * @package Sagnis
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Replaces a trailing WordPress browser-title suffix with Sagnis.
+ *
+ * @param string $browser_title Browser title produced by core.
+ * @return string
+ */
+function sagnis_filter_browser_title( $browser_title ) {
+	$browser_title = (string) $browser_title;
+
+	if ( str_ends_with( $browser_title, 'WordPress' ) ) {
+		return substr( $browser_title, 0, -strlen( 'WordPress' ) ) . 'Sagnis';
+	}
+
+	return $browser_title;
+}
+
+/**
+ * Filters the login page title.
+ *
+ * @param string $login_title Login browser title.
+ * @return string
+ */
+function sagnis_filter_login_title( $login_title ) {
+	return sagnis_filter_browser_title( $login_title );
+}
+
+/**
+ * Uses the Sagnis display name for outgoing email From headers instead of WordPress.
+ *
+ * Leaves the From email address domain untouched for deliverability.
+ *
+ * @param string $from_name Existing From name.
+ * @return string
+ */
+function sagnis_filter_mail_from_name( $from_name ) {
+	return 'Sagnis';
+}
+
+/**
+ * Wrapper for the admin title filter.
+ *
+ * @param string $admin_title Admin browser title.
+ * @return string
+ */
+function sagnis_filter_admin_title( $admin_title ) {
+	return sagnis_filter_browser_title( $admin_title );
+}
+
+/**
+ * Returns the accessible login logo link text.
+ *
+ * @param string $text Existing text.
+ * @return string
+ */
+function sagnis_login_header_text( $text ) {
+	unset( $text );
+	return __( 'Sagnis' );
+}
+
+/**
+ * Enqueues the Sagnis login identity stylesheet.
+ */
+function sagnis_login_enqueue_scripts() {
+	wp_enqueue_style(
+		'sagnis-login',
+		sagnis_asset_url( 'login.css' ),
+		array(),
+		sagnis_version()
+	);
+}
+
+/**
+ * Returns the Sagnis admin footer identity line.
+ *
+ * @return string
+ */
+function sagnis_filter_admin_footer_text() {
+	return sprintf(
+		'<span id="footer-thankyou">%s</span>',
+		sprintf(
+			/* translators: 1: Sagnis URL, 2: WordPress upstream URL. */
+			__( 'Powered by <a href="%1$s">Sagnis</a>. Built on open-source <a href="%2$s">WordPress</a> technology.' ),
+			esc_url( sagnis_home_url() ),
+			esc_url( 'https://wordpress.org/' )
+		)
+	);
+}
+
+/**
+ * Replaces core's update footer with Sagnis version and compatibility information.
+ *
+ * @param string $content Existing footer content.
+ * @return string
+ */
+function sagnis_filter_update_footer( $content ) {
+	unset( $content );
+
+	return sprintf(
+		/* translators: 1: Sagnis version, 2: WordPress compatibility version. */
+		esc_html__( 'Sagnis %1$s (WordPress %2$s compatibility)' ),
+		esc_html( sagnis_version() ),
+		esc_html( sagnis_wordpress_compatibility_version() )
+	);
+}
+
+/**
+ * Replaces the dashboard At a Glance version string via its core filter.
+ *
+ * Core passes the WordPress version as %1$s and the theme name as %2$s.
+ *
+ * @param string $content Existing At a Glance version text.
+ * @return string
+ */
+function sagnis_filter_update_right_now_text( $content ) {
+	unset( $content );
+
+	return 'Sagnis ' . esc_html( sagnis_version() ) . ' (WordPress %1$s) ' . sprintf(
+		/* translators: %s: Active theme name. */
+		__( 'running %s theme.' ),
+		'%2$s'
+	);
+}
+
+/**
+ * Updates the visible HTML generator metadata while preserving generator filters.
+ *
+ * @param string $generator_generator Generator markup.
+ * @param string $type                Generator type.
+ * @return string
+ */
+function sagnis_resolve_generator_type( $generator, $type ) {
+	if ( is_string( $type ) && '' !== $type ) {
+		return $type;
+	}
+
+	if ( is_string( $generator ) ) {
+		if ( str_contains( $generator, '<generator uri=' ) ) {
+			return 'atom';
+		}
+		if ( str_contains( $generator, '<generator>' ) ) {
+			return 'rss2';
+		}
+		if ( str_contains( $generator, 'generatorAgent' ) ) {
+			return 'rdf';
+		}
+		if ( str_starts_with( $generator, '<!--' ) ) {
+			return 'comment';
+		}
+	}
+
+	return is_string( $type ) ? $type : '';
+}
+
+/**
+ * Emits the sagnis_the_generator filter at the end of core's generator pipeline.
+ *
+ * Unlike core's the_generator filter (where $type is '' on feed hooks), this hook
+ * always supplies the resolved format as $type, with core's raw argument as $core_type.
+ *
+ * @param string $generator Generator markup to be printed.
+ * @param string $type      Raw $type argument passed to core's filter.
+ * @return string
+ */
+function sagnis_emit_generator_filter( $generator, $type ) {
+	$resolved_type = sagnis_resolve_generator_type( $generator, $type );
+	$core_type     = is_string( $type ) ? $type : '';
+
+	return (string) apply_filters( 'sagnis_the_generator', $generator, $resolved_type, $core_type );
+}
+
+function sagnis_filter_the_generator( $generator_generator, $type ) {
+	$type    = sagnis_resolve_generator_type( $generator_generator, $type );
+	$version = esc_attr( sagnis_version() );
+
+	switch ( $type ) {
+		case 'html':
+			return '<meta name="generator" content="Sagnis ' . $version . '">';
+		case 'xhtml':
+			return '<meta name="generator" content="Sagnis ' . $version . '" />';
+		case 'atom':
+			return '<generator uri="https://sagnis.org/" version="' . $version . '">Sagnis</generator>';
+		case 'rss2':
+			return '<generator>https://sagnis.org/?v=' . $version . '</generator>';
+		case 'rdf':
+			return '<admin:generatorAgent rdf:resource="https://sagnis.org/?v=' . $version . '" />';
+		case 'comment':
+			return '<!-- generator="Sagnis/' . $version . '" -->';
+		default:
+			// 'export' and unknown types retain upstream format for WXR/importer compatibility.
+			return $generator_generator;
+	}
+}
+
+/**
+ * Prepends Sagnis identity to WordPress HTTP User-Agent strings.
+ *
+ * Leaves custom plugin User-Agents untouched and preserves the trailing
+ * "WordPress/x.y; siteurl" format expected by WordPress.org API services.
+ *
+ * @param array  $parsed_args HTTP request arguments.
+ * @param string $url         Request URL.
+ * @return array
+ */
+function sagnis_filter_http_request_user_agent( $parsed_args, $url ) {
+	unset( $url );
+
+	if ( isset( $parsed_args['user-agent'] ) && is_string( $parsed_args['user-agent'] ) && str_starts_with( $parsed_args['user-agent'], 'WordPress/' ) ) {
+		$parsed_args['user-agent'] = 'Sagnis/' . sagnis_version() . '; ' . $parsed_args['user-agent'];
+	}
+
+	return $parsed_args;
+}
+
+add_filter( 'http_request_args', 'sagnis_filter_http_request_user_agent', 10, 2 );
+
+/**
+ * Rebrands the existing admin-bar WordPress menu through admin_bar_menu hooks.
+ *
+ * Node IDs and submenu group IDs are retained for plugin compatibility.
+ *
+ * @param WP_Admin_Bar $wp_admin_bar Admin bar instance.
+ */
+function sagnis_filter_admin_bar_menu( $wp_admin_bar ) {
+	if ( ! is_object( $wp_admin_bar ) || ! method_exists( $wp_admin_bar, 'get_node' ) || ! method_exists( $wp_admin_bar, 'add_node' ) ) {
+		return;
+	}
+
+	$logo_node = $wp_admin_bar->get_node( 'wp-logo' );
+	if ( is_object( $logo_node ) ) {
+		$meta               = isset( $logo_node->meta ) && is_array( $logo_node->meta ) ? $logo_node->meta : array();
+		$meta['menu_title'] = __( 'About Sagnis' );
+
+		$logo_args = array(
+			'id'    => 'wp-logo',
+			'title' => '<img class="sagnis-admin-bar-logo" src="' . esc_url( sagnis_asset_url( 'sagnis-icon-white.svg' ) ) . '" width="24" height="24" alt="" /><span class="screen-reader-text">' . esc_html__( 'About Sagnis' ) . '</span>',
+			'meta'  => $meta,
+		);
+
+		if ( ! empty( $logo_node->href ) ) {
+			$logo_args['href'] = admin_url( 'about.php' );
+		}
+
+		$wp_admin_bar->add_node( $logo_args );
+	}
+
+	$child_updates = array(
+		'about'          => array( 'title' => __( 'About Sagnis' ) ),
+		'contribute'     => array(
+			'title' => __( 'Contribute to Sagnis' ),
+			'href'  => sagnis_repository_url(),
+		),
+		'documentation'  => array(
+			'title' => __( 'Sagnis Documentation' ),
+			'href'  => sagnis_docs_url(),
+		),
+		'learn'          => array(
+			'title' => __( 'Sagnis Project' ),
+			'href'  => sagnis_home_url(),
+		),
+		'support-forums' => array(
+			'title' => __( 'Sagnis Support' ),
+			'href'  => sagnis_support_url(),
+		),
+		'feedback'       => array(
+			'title' => __( 'Report an Issue' ),
+			'href'  => sagnis_support_url(),
+		),
+		'wporg'          => array(
+			'title' => __( 'WordPress.org (upstream)' ),
+		),
+	);
+
+	foreach ( $child_updates as $node_id => $changes ) {
+		$node = $wp_admin_bar->get_node( $node_id );
+		if ( ! is_object( $node ) ) {
+			continue;
+		}
+
+		$wp_admin_bar->add_node( array_merge( array( 'id' => $node_id ), $changes ) );
+	}
+}
+
+/**
+ * Filters profile screen help text and documentation links via gettext.
+ *
+ * Scoped to profile.php and user-edit.php and exact strings only.
+ *
+ * @param string $translation Translated text.
+ * @param string $text        Original text passed to translation functions.
+ * @return string
+ */
+function sagnis_filter_profile_gettext( $translation, $text ) {
+	if ( ! is_string( $text ) || ! in_array( sagnis_current_script_basename(), array( 'profile.php', 'user-edit.php' ), true ) ) {
+		return $translation;
+	}
+
+	$strings = array(
+		'Your profile contains information about you (your &#8220;account&#8221;) as well as some personal options related to using WordPress.' => 'Your profile contains information about you (your &#8220;account&#8221;) as well as some personal options related to using Sagnis.',
+		'You can change your password, turn on keyboard shortcuts, change the color scheme of your WordPress administration screens, and turn off the WYSIWYG (Visual) editor, among other things. You can hide the Toolbar (formerly called the Admin Bar) from the front end of your site, however it cannot be disabled on the admin screens.' => 'You can change your password, turn on keyboard shortcuts, change the color scheme of your Sagnis administration screens, and turn off the WYSIWYG (Visual) editor, among other things. You can hide the Toolbar (formerly called the Admin Bar) from the front end of your site, however it cannot be disabled on the admin screens.',
+		'You can select the language you wish to use while using the WordPress administration screen without affecting the language site visitors see.' => 'You can select the language you wish to use while using the Sagnis administration screen without affecting the language site visitors see.',
+		// Keep the environment type guidance plain text (no external documentation link) while retaining %2$s for <code>local</code>.
+		'If this is a local website, you can <a href="%1$s">set the environment type</a> as %2$s to enable application passwords.' => 'If this is a local website, you can set the WP_ENVIRONMENT_TYPE environment variable or constant in wp-config.php as %2$s to enable application passwords.',
+	);
+
+	if ( isset( $strings[ $text ] ) ) {
+		return $strings[ $text ];
+	}
+
+	$links = array(
+		'<a href="https://wordpress.org/documentation/article/keyboard-shortcuts-classic-editor/#keyboard-shortcuts-for-comments">Documentation on Keyboard Shortcuts</a>' => array( sagnis_docs_url(), 'Sagnis Documentation' ),
+		'<a href="https://wordpress.org/documentation/article/users-your-profile-screen/">Documentation on User Profiles</a>' => array( sagnis_docs_url(), 'Sagnis Documentation' ),
+		'<a href="https://wordpress.org/support/forums/">Support forums</a>' => array( sagnis_support_url(), 'Sagnis support and issues' ),
+	);
+
+	if ( isset( $links[ $text ] ) ) {
+		return sprintf( '<a href="%s">%s</a>', esc_url( $links[ $text ][0] ), esc_html( $links[ $text ][1] ) );
+	}
+
+	return $translation;
+}
+
+/**
+ * Adds Sagnis release version to Site Health debug info and labels WP version clearly.
+ *
+ * @param array $info Site Health debug information sections.
+ * @return array
+ */
+function sagnis_filter_debug_information( $info ) {
+	if ( isset( $info['wp-core']['fields'] ) && is_array( $info['wp-core']['fields'] ) ) {
+		if ( isset( $info['wp-core']['fields']['version'] ) ) {
+			$info['wp-core']['fields']['version']['label'] = 'WordPress compatibility version';
+		}
+		$info['wp-core']['fields']['sagnis_version'] = array(
+			'label' => 'Sagnis version',
+			'value' => sagnis_version(),
+			'debug' => sagnis_version(),
+		);
+	}
+
+	return $info;
+}
+
+add_filter( 'debug_information', 'sagnis_filter_debug_information' );
+add_filter( 'gettext', 'sagnis_filter_profile_gettext', 10, 2 );
+add_filter( 'login_title', 'sagnis_filter_login_title' );
+add_filter( 'login_headerurl', 'sagnis_home_url' );
+add_filter( 'login_headertext', 'sagnis_login_header_text' );
+add_filter( 'admin_title', 'sagnis_filter_admin_title' );
+add_filter( 'admin_footer_text', 'sagnis_filter_admin_footer_text' );
+add_filter( 'update_footer', 'sagnis_filter_update_footer', 20 );
+add_filter( 'update_right_now_text', 'sagnis_filter_update_right_now_text' );
+add_filter( 'the_generator', 'sagnis_filter_the_generator', 10, 2 );
+add_filter( 'the_generator', 'sagnis_emit_generator_filter', 9999, 2 );
+add_filter( 'wp_mail_from_name', 'sagnis_filter_mail_from_name' );
+add_action( 'login_enqueue_scripts', 'sagnis_login_enqueue_scripts' );
+add_action( 'admin_bar_menu', 'sagnis_filter_admin_bar_menu', 999 );
