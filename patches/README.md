@@ -44,3 +44,4 @@ When updating a direct edit:
 1. Edit the target file under `src/` as usual.
 2. Regenerate the corresponding patch with `git diff -- <files> > patches/core/NNNN-name.patch`.
 3. Run `npm run patches:verify` and `php -l` on the touched files.
+4. Any custom `apply_filters()` or `do_action()` tag introduced via a core patch must use the **`sagnis.`** prefix (e.g. `sagnis.replace_about_body`, not `sagnis_replace_about_body`); the same `sagnis.` prefix applies to any Sagnis-defined JavaScript hooks introduced later via `@wordpress/hooks` (`applyFilters` / `doAction`). PHP callback function names keep the `sagnis_` prefix. Update `src/`, patch `+` lines, and the table above together, then verify with `patches:verify`.
