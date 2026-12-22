@@ -81,7 +81,7 @@ With `gh` (authenticated), `unzip`, and `npx` installed:
 bash tools/sagnis/playground-pr.sh 10
 ```
 
-This finds the latest successful CI package artifact for the PR's current commit, downloads it into a temporary directory, and serves it with `@wp-playground/cli` at `http://127.0.0.1:9400/wp-admin` (auto-logged in). Add `--port 9410` to change the port, `--installer` to skip installation and test the Sagnis installer at `/wp-admin/install.php`, or `--wait` to wait for CI if the current head commit has not finished building yet. Temporary files are removed when the server exits.
+This finds the latest successful CI package artifact for the PR's current commit, downloads it into a temporary directory, auto-installs it with the site title `Sagnis Test Site` (instead of Playground's `My WordPress Website` default), and serves it with `@wp-playground/cli` at `http://127.0.0.1:9400/wp-admin` (auto-logged in). Add `--port 9410` to change the port, `--site-title "My Demo Site"` to customize the test site title in auto-installed mode, `--installer` to skip installation and test the Sagnis installer at `/wp-admin/install.php` (where you enter your own site title), or `--wait` to wait for CI if the current head commit has not finished building yet. Temporary files are removed when the server exits.
 
 ## CI
 
