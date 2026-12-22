@@ -23,6 +23,7 @@ require_once __DIR__ . '/site-icon.php';
 require_once __DIR__ . '/admin-help.php';
 require_once __DIR__ . '/sample-data.php';
 require_once __DIR__ . '/editor.php';
+require_once __DIR__ . '/calls-home.php';
 
 if ( is_admin() && file_exists( ABSPATH . 'wp-admin/sagnis/bootstrap.php' ) ) {
 	require_once ABSPATH . 'wp-admin/sagnis/bootstrap.php';

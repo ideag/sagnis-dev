@@ -107,6 +107,8 @@ Version mapping: **Sagnis `1.0.0-beta.1`** is the distribution release version (
 
 The beta core-update policy disables WordPress.org core version-check requests, upstream core offers, automatic core updates, and upstream core ZIP downloads. Plugin and theme update checks and manual updates remain enabled, while plugin and theme automatic updates are disabled by default on new installs. Plugin and theme updates are left untouched.
 
+The remaining outbound WordPress.org connections, the data they send, and the eliminated calls-home endpoints are documented in [`docs/calls-home.md`](docs/calls-home.md).
+
 ### Bundled plugins
 
 The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.php` is removed and excluded from `Gruntfile.js` build lists, with build/ZIP checks rejecting any `hello.php` plugin file. Akismet is not tracked in `src/wp-content/plugins/` and is not produced by the standard build, so `build/wp-content/plugins/` contains only `index.php`. Bundled themes remain unmodified for the MVP. Core's internal special-case handling for `hello.php` (text domain and `hello-dolly` slug lookup) is retained only for compatibility if an administrator installs Hello Dolly manually.
