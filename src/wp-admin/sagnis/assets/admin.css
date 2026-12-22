@@ -245,9 +245,37 @@
 	color: #2F5D3A;
 }
 
-.sagnis-about .nav-tab-active,
-.sagnis-about .nav-tab:hover {
+/* Keep default and active tab labels green on the cream navigation bar. */
+.sagnis-about .about__header-navigation .nav-tab {
 	color: #2F5D3A;
+}
+
+.sagnis-about .nav-tab-active {
+	color: #2F5D3A;
+}
+
+/* Keyboard focus: green label on cream background with a visible green focus ring. */
+.sagnis-about .about__header-navigation .nav-tab:focus,
+.sagnis-about .about__header-navigation .nav-tab:focus-visible {
+	background-color: var(--nav-background);
+	color: #2F5D3A;
+	box-shadow: 0 0 0 var(--wp-admin-border-width-focus, 2px) #2F5D3A;
+	outline: 2px solid transparent;
+}
+
+/*
+ * Hover / mouse-down active (and any focus combination) use white text on the
+ * forest-green background from core about.css. Specificity (0,4,0)+ intentionally
+ * exceeds core's (0,3,0) rules so load order cannot cause green-on-green labels.
+ */
+.sagnis-about .about__header-navigation .nav-tab:hover,
+.sagnis-about .about__header-navigation .nav-tab:active,
+.sagnis-about .about__header-navigation .nav-tab:focus:hover,
+.sagnis-about .about__header-navigation .nav-tab:focus:active,
+.sagnis-about .about__header-navigation .nav-tab:focus-visible:hover,
+.sagnis-about .about__header-navigation .nav-tab:focus-visible:active {
+	background-color: var(--nav-current);
+	color: #FFFFFF;
 }
 
 .sagnis-about-links {
