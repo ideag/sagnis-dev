@@ -202,6 +202,44 @@ class Fake_Admin_Bar {
 	}
 }
 
+
+function get_site_icon_url( $size = 512, $url = '' ) {
+	return $url;
+}
+
+class Fake_Screen_Tabs {
+	public $tabs = array();
+	public $sidebar = '';
+
+	public function __construct() {
+		$this->tabs['help-content'] = array(
+			'id' => 'help-content',
+			'title' => 'Content',
+			'content' => '<p>Boxes:</p><p><strong>WordPress Events and News</strong> &mdash; News <a href="https://planet.wordpress.org/">WordPress Planet</a>.</p>',
+		);
+	}
+
+	public function get_help_tab( $id ) {
+		return $this->tabs[ $id ] ?? array();
+	}
+
+	public function add_help_tab( $args ) {
+		$this->tabs[ $args['id'] ] = $args;
+	}
+
+	public function set_help_sidebar( $content ) {
+		$this->sidebar = $content;
+	}
+}
+
+function get_current_screen() {
+	static $screen = null;
+	if ( ! $screen ) {
+		$screen = new Fake_Screen_Tabs();
+	}
+	return $screen;
+}
+
 require ABSPATH . 'wp-includes/sagnis/bootstrap.php';
 
 // Version identity remains separate from $wp_version.
@@ -289,9 +327,9 @@ __test_assert( count( $welcome_hooks ) === 1, 'Welcome panel replacement is regi
 sagnis_hide_wordpress_news_widget();
 __test_assert( in_array( array( 'dashboard_primary', 'dashboard', 'side' ), $GLOBALS['removed_meta_boxes'] ?? array(), true ), 'WordPress Events and News dashboard widget is removed.' );
 
-__test_assert( true === sagnis_replace_about_page( false ), 'About page replacement filter enables Sagnis About content.' );
+__test_assert( true === sagnis_should_replace_about_body( false ), 'About page replacement filter enables Sagnis About content.' );
 ob_start();
-sagnis_render_about_page();
+sagnis_render_about_body();
 $about_html = ob_get_clean();
 __test_assert( str_contains( $about_html, 'About Sagnis' ), 'About page includes Sagnis heading.' );
 __test_assert( str_contains( $about_html, '1.0.0-beta.1' ), 'About page shows Sagnis beta version.' );
@@ -300,8 +338,8 @@ __test_assert( str_contains( $about_html, 'https://wordpress.org/' ), 'About pag
 __test_assert( ! str_contains( $about_html, 's.w.org/images/core' ), 'Sagnis About page does not load upstream feature images.' );
 
 $admin_css = file_get_contents( __DIR__ . '/../../src/wp-admin/sagnis/assets/admin.css' );
-__test_assert( str_contains( $admin_css, '.about-php .sagnis-about .about__header .about__header-title h1' ), 'Sagnis About CSS targets the h1 color override with sufficient specificity.' );
-__test_assert( (bool) preg_match( '/\.about-php \.sagnis-about \.about__header \.about__header-title h1\s*\{\s*color:\s*#FFFFFF/s', $admin_css ), 'Sagnis About h1 is explicitly white on the dark green banner.' );
+__test_assert( str_contains( $admin_css, '.sagnis-about .about__header .about__header-title h1' ), 'Sagnis About CSS targets the h1 color override with sufficient specificity.' );
+__test_assert( (bool) preg_match( '/\.sagnis-about \.about__header \.about__header-title h1\s*\{\s*color:\s*#FFFFFF/s', $admin_css ), 'Sagnis About h1 is explicitly white on the dark green banner.' );
 __test_assert( str_contains( $admin_css, '.about-php .sagnis-about .button:not(.button-primary)' ), 'Sagnis About outline buttons are styled with Sagnis green instead of blue.' );
 
 // Sample content and installation email identity.
@@ -401,7 +439,7 @@ $current_line = sprintf( sagnis_filter_updates_screen_gettext( '', 'Current vers
 __test_assert( 'Current Sagnis version: 1.0.0-beta.1 (WordPress compatibility 7.2)' === $current_line, 'Updates current version line reports Sagnis version and WordPress compatibility.' );
 __test_assert( str_contains( sagnis_filter_updates_screen_gettext( '', 'This site will not receive automatic updates for new versions of WordPress.' ), 'Sagnis core' ), 'Auto-update status text names Sagnis core manual updates.' );
 
-foreach ( array( 'options-general.php', 'options-media.php', 'options-writing.php', 'profile.php', 'install.php', 'update-core.php' ) as $screen ) {
+foreach ( array( 'options-general.php', 'options-media.php', 'options-writing.php', 'profile.php', 'install.php', 'update-core.php', 'plugins.php', 'site-health.php', 'index.php' ) as $screen ) {
 	$GLOBALS['pagenow'] = $screen;
 	$out = $simulate_wp_gettext( 'WordPress Address (URL)' );
 	__test_assert( is_string( $out ) && '' !== $out, "Simulated __() completes without recursion on {$screen}." );
@@ -453,5 +491,80 @@ add_filter(
 $feed_result = apply_filters( 'the_generator', '<generator>https://wordpress.org/?v=7.2</generator>', '' );
 __test_assert( 'rss2' === $captured_type && '' === $captured_core_type, 'sagnis_the_generator supplies resolved rss2 type alongside raw empty core type.' );
 __test_assert( $feed_result === '<generator>https://sagnis.org/?v=1.0.0-beta.1</generator>', 'sagnis_the_generator returns filterable Sagnis generator markup.' );
+
+
+// Error and fatal-error branding.
+__test_assert( 'Sagnis &rsaquo; Error' === sagnis_filter_error_gettext( '', 'WordPress &rsaquo; Error' ), 'wp_die default title becomes Sagnis › Error.' );
+__test_assert( 'Learn more about troubleshooting your site.' === sagnis_filter_error_gettext( '', 'Learn more about troubleshooting WordPress.' ), 'Fatal error troubleshooting label is product-neutral.' );
+$err_html = sagnis_filter_php_error_message( '<a href="https://wordpress.org/support/forums/">support forums</a><a href="https://wordpress.org/documentation/article/faq-troubleshooting/">docs</a>' );
+__test_assert( ! str_contains( $err_html, 'wordpress.org' ) && str_contains( $err_html, 'github.com/sagnis/sagnis-dev/issues' ), 'Fatal error links point to Sagnis support/docs instead of wordpress.org.' );
+
+// Fallback favicon and embed icon.
+__test_assert( 'sagnis-icon-32.png' === sagnis_site_icon_filename( 32 ), '32px icon maps to 32px PNG.' );
+__test_assert( 'sagnis-icon-64.png' === sagnis_site_icon_filename( 64 ), '64px icon maps to 64px PNG.' );
+$icon_1x = sagnis_filter_site_icon_url( 'https://example.test/wp-includes/images/w-logo-gray-white-bg.svg', 32, 0 );
+$icon_2x = sagnis_filter_site_icon_url( 'https://example.test/wp-includes/images/w-logo-gray-white-bg.svg', 64, 0 );
+__test_assert( str_contains( $icon_1x, 'sagnis-icon-32.png' ) && str_contains( $icon_2x, 'sagnis-icon-64.png' ) && $icon_1x !== $icon_2x, 'Embed 1x and 2x fallback icons return distinct Sagnis PNG URLs.' );
+__test_assert( 'https://example.test/uploads/custom-icon.png' === sagnis_filter_site_icon_url( 'https://example.test/uploads/custom-icon.png', 32, 0 ), 'Admin-uploaded site icon is never overridden.' );
+
+$png32 = file_get_contents( ABSPATH . 'wp-includes/sagnis/assets/sagnis-icon-32.png' );
+__test_assert( hex2bin( '89504e47' ) === substr( $png32, 0, 4 ) && 32 === unpack( 'N', substr( $png32, 16, 4 ) )[1], 'Generated 32px icon PNG is valid and 32px wide.' );
+$png512 = file_get_contents( ABSPATH . 'wp-includes/sagnis/assets/sagnis-icon-512.png' );
+__test_assert( unpack( 'N', substr( $png512, 16, 4 ) )[1] === 512, 'Generated 512px icon PNG is 512px wide.' );
+
+// Dashboard contextual help cleanup.
+sagnis_dashboard_help_hooks();
+$fake_screen = get_current_screen();
+__test_assert( ! str_contains( $fake_screen->tabs['help-content']['content'], 'WordPress Events and News' ), 'Dashboard help removes stale WordPress Events and News section.' );
+__test_assert( str_contains( $fake_screen->sidebar, 'Sagnis Documentation' ) && ! str_contains( $fake_screen->sidebar, 'wordpress.org' ), 'Dashboard help sidebar uses Sagnis docs and support links.' );
+$GLOBALS['pagenow'] = 'index.php';
+__test_assert( 'Welcome to your Sagnis Dashboard!' === sagnis_filter_dashboard_gettext( '', 'Welcome to your WordPress Dashboard!' ), 'Dashboard overview help title says Sagnis.' );
+
+// Other admin help strings.
+$GLOBALS['pagenow'] = 'plugins.php';
+__test_assert( str_starts_with( sagnis_filter_admin_help_gettext( '', 'Plugins extend and expand the functionality of WordPress. Once a plugin is installed, you may activate it or deactivate it here.' ), 'Plugins extend and expand the functionality of Sagnis.' ), 'Plugins help copy mentions Sagnis.' );
+$GLOBALS['pagenow'] = 'export.php';
+__test_assert( ! str_contains( sagnis_filter_admin_help_gettext( '', '<a href="https://wordpress.org/documentation/article/tools-export-screen/">Documentation on Export</a>' ), 'wordpress.org' ), 'Export help doc link points to Sagnis docs.' );
+$GLOBALS['pagenow'] = 'update-core.php';
+__test_assert( str_starts_with( sagnis_filter_updates_screen_gettext( '', 'Auto-updates can be enabled or disabled for WordPress major versions and for each individual theme or plugin. Themes or plugins with auto-updates enabled will display the estimated date of the next auto-update. Auto-updates depends on the WP-Cron task scheduling system.' ), 'Core auto-updates are disabled in Sagnis' ), 'Updates auto-update help text accurately describes Sagnis manual core updates.' );
+
+// Sagnis Privacy and Contribute About pages.
+ob_start();
+sagnis_render_about_privacy_body();
+$privacy_page_html = ob_get_clean();
+__test_assert( str_contains( $privacy_page_html, 'Core updates are manual and private' ) && ! str_contains( $privacy_page_html, 'wordpress.org/about/privacy' ), 'About Privacy page is Sagnis-branded with accurate update policy.' );
+ob_start();
+sagnis_render_about_contribute_body();
+$contribute_page_html = ob_get_clean();
+__test_assert( str_contains( $contribute_page_html, 'Contribute to Sagnis' ) && ! str_contains( $contribute_page_html, 'Be the future of WordPress' ), 'Get Involved page promotes Sagnis contribution.' );
+
+// readme.html
+$readme_html = file_get_contents( __DIR__ . '/../../src/readme.html' );
+__test_assert( str_contains( $readme_html, '<title>Sagnis &#8250; ReadMe</title>' ) && str_contains( $readme_html, 'license.txt' ) && ! str_contains( $readme_html, 'Matt Mullenweg' ) && ! str_contains( $readme_html, 'HelpHub' ), 'readme.html is Sagnis-branded with license attribution preserved.' );
+
+
+$GLOBALS['pagenow'] = 'site-health.php';
+__test_assert( 'Your site is using the dynamic %s file which is generated by Sagnis.' === sagnis_filter_admin_help_gettext( '', 'Your site is using the dynamic %s file which is generated by WordPress.' ), 'Site Health robots.txt string uses Sagnis.' );
+__test_assert( 'Core Constants' === sagnis_filter_admin_help_gettext( '', 'WordPress Constants' ), 'Site Health constants label is product-neutral.' );
+
+// Verify new body filter/action hook names and matching callbacks are registered.
+$body_filter_callbacks = array();
+foreach ( $GLOBALS['registered_filters'] as $entry ) {
+	$body_filter_callbacks[ $entry[0] ][] = $entry[1];
+}
+foreach ( array(
+	'sagnis_replace_about_body' => 'sagnis_should_replace_about_body',
+	'sagnis_replace_about_privacy_body' => 'sagnis_should_replace_about_privacy_body',
+	'sagnis_replace_about_contribute_body' => 'sagnis_should_replace_about_contribute_body',
+) as $filter_name => $cb ) {
+	__test_assert( in_array( $cb, $body_filter_callbacks[ $filter_name ] ?? array(), true ), "Boolean filter {$filter_name} registered with matching callback." );
+}
+foreach ( array(
+	'sagnis_render_about_body' => 'sagnis_render_about_body',
+	'sagnis_render_about_privacy_body' => 'sagnis_render_about_privacy_body',
+	'sagnis_render_about_contribute_body' => 'sagnis_render_about_contribute_body',
+) as $action_name => $cb ) {
+	__test_assert( in_array( $cb, $body_filter_callbacks[ $action_name ] ?? array(), true ), "Render action {$action_name} registered with matching callback." );
+}
 
 echo 'Sagnis brand tests passed (' . $GLOBALS['tests_run'] . " assertions).\n";

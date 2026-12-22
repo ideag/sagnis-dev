@@ -29,9 +29,13 @@ required_files=(
 	"wp-includes/sagnis/brand.php"
 	"wp-includes/sagnis/assets/sagnis-logo.svg"
 	"wp-includes/sagnis/assets/login.css"
+	"wp-includes/sagnis/assets/sagnis-icon-32.png"
+	"wp-includes/sagnis/assets/sagnis-icon-512.png"
 	"wp-includes/sagnis/installer.php"
+	"wp-includes/sagnis/site-icon.php"
 	"wp-admin/sagnis/bootstrap.php"
 	"wp-admin/sagnis/about.php"
+	"wp-admin/sagnis/info-pages.php"
 )
 
 for file in "${required_files[@]}"; do
