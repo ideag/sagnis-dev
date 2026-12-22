@@ -43,10 +43,10 @@ All behavior described here is implemented hooks-first with **zero upstream core
 Instead of querying Serve Happy, `sagnis_local_php_version_policy()` builds the response `wp_check_php_version()` expects locally from `PHP_VERSION`:
 
 - Minimum required PHP: `$required_php_version` from `wp-includes/version.php` (`7.4` for the WP 7.2 compatibility baseline), filterable via `sagnis_minimum_php_version`.
-- Recommended PHP: `8.2`, filterable via `sagnis_recommended_php_version`.
+- Recommended PHP: `8.3` (matches the recommendation in `src/readme.html`), filterable via `sagnis_recommended_php_version`.
 - `is_supported` and `is_acceptable`: `PHP_VERSION >=` minimum required version.
-- `is_secure`: `PHP_VERSION >= 8.0` (aligned with core's own local future-minimum PHP threshold of `8.0` in `wp_check_php_version()`).
-- Core's own code in `wp_check_php_version()` still runs `wp_is_php_version_acceptable` and its local `< 8.0` check afterward, and dashboard/Site Health still surface local PHP upgrade warnings if the server runs an old PHP release — with **zero network requests**. The complete array is also filterable via `sagnis_php_version_policy`.
+- `is_secure`: `PHP_VERSION >= 8.3` (PHP 8.1 is EOL and PHP 8.2 security support ends Dec 2026), filterable via `sagnis_secure_php_version`.
+- Core's own code in `wp_check_php_version()` still runs `wp_is_php_version_acceptable` and its local `< 8.0` check afterward (`is_lower_than_future_minimum` and forced `is_acceptable = false` below PHP 8.0). Dashboard/Site Health therefore still surface local PHP upgrade warnings on old PHP releases — with **zero network requests**. The complete array is also filterable via `sagnis_php_version_policy`.
 
 ### Site Health changes
 

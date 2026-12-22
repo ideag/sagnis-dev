@@ -790,6 +790,7 @@ $GLOBALS['doing_ajax'] = false;
 $reset_logs();
 $php_res = wp_check_php_version();
 __test_assert( is_array( $php_res ) && isset( $php_res['is_acceptable'], $php_res['recommended_version'], $php_res['is_secure'] ), 'Local PHP policy transient returns complete Serve Happy shape.' );
+__test_assert( '8.3' === $php_res['recommended_version'] && version_compare( PHP_VERSION, '8.3', '>=' ) === $php_res['is_secure'], 'Local PHP policy recommends 8.3 and marks is_secure consistently with 8.3+ runtime.' );
 __test_assert( count( $GLOBALS['http_attempt_log'] ) === 0, 'Serve Happy HTTP endpoint never even attempted by wp_check_php_version().' );
 
 $_SERVER['HTTP_USER_AGENT'] = TEST_BROWSER_UA;

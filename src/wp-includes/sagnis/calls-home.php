@@ -377,9 +377,9 @@ function sagnis_block_core_translation_package_download( $reply, $package ) {
  *
  * Policy defaults (both filterable):
  * - Minimum required PHP: $required_php_version from version.php (7.4 for WP 7.2 compat), filter sagnis_minimum_php_version.
- * - Recommended PHP: 8.2, filter sagnis_recommended_php_version.
- * - is_supported / is_acceptable: PHP_VERSION >= minimum required.
- * - is_secure: PHP_VERSION >= 8.0 (aligned with core's local future-minimum threshold of 8.0).
+ * - Recommended PHP: 8.3 (matches readme.html), filter sagnis_recommended_php_version.
+ * - is_supported / is_acceptable: PHP_VERSION >= minimum required ($required_php_version).
+ * - is_secure: PHP_VERSION >= 8.3, filter sagnis_secure_php_version.
  *
  * @param mixed  $pre       Preemptive transient value (false when no earlier filter matched).
  * @param string $transient Transient name.
@@ -392,7 +392,8 @@ function sagnis_local_php_version_policy( $pre = false, $transient = '' ) {
 	$default_min = isset( $required_php_version ) && is_string( $required_php_version ) && '' !== $required_php_version ? $required_php_version : '7.4';
 
 	$min_version         = (string) apply_filters( 'sagnis_minimum_php_version', $default_min );
-	$recommended_version = (string) apply_filters( 'sagnis_recommended_php_version', '8.2' );
+	$recommended_version = (string) apply_filters( 'sagnis_recommended_php_version', '8.3' );
+	$secure_version      = (string) apply_filters( 'sagnis_secure_php_version', '8.3' );
 
 	$is_acceptable = version_compare( PHP_VERSION, $min_version, '>=' );
 
@@ -400,7 +401,7 @@ function sagnis_local_php_version_policy( $pre = false, $transient = '' ) {
 		'current_version'     => PHP_VERSION,
 		'recommended_version' => $recommended_version,
 		'is_supported'        => $is_acceptable,
-		'is_secure'           => version_compare( PHP_VERSION, '8.0', '>=' ),
+		'is_secure'           => version_compare( PHP_VERSION, $secure_version, '>=' ),
 		'is_acceptable'       => $is_acceptable,
 	);
 
