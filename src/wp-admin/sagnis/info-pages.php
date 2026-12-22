@@ -154,7 +154,7 @@ function sagnis_render_about_contribute_body() {
 			<div class="column has-subtle-background-color">
 				<h3><?php esc_html_e( 'Ways to help without code' ); ?></h3>
 				<ul>
-					<li><?php esc_html_e( 'Test beta packages and installers and report reproducible bugs on GitHub Issues.' ); ?></li>
+					<li><?php esc_html_e( 'Test alpha packages and installers and report reproducible bugs on GitHub Issues.' ); ?></li>
 					<li><?php esc_html_e( 'Suggest improvements to the admin panel theme, dashboard, and branding.' ); ?></li>
 					<li><?php esc_html_e( 'Review and improve documentation and installation guides.' ); ?></li>
 				</ul>

@@ -73,7 +73,7 @@ function sagnis_render_welcome_panel() {
 			</div>
 			<div class="sagnis-wp-card">
 				<h3>Updates &amp; maintenance</h3>
-				<p class="sagnis-wp-card-note">Core updates in the beta are installed manually with verified Sagnis release ZIPs.</p>
+				<p class="sagnis-wp-card-note">Core updates in alpha are installed manually with verified Sagnis release ZIPs.</p>
 				<ul>
 					<li><a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>">Updates screen</a></li>
 					<li><a href="<?php echo esc_url( sagnis_releases_url() ); ?>" target="_blank" rel="noopener noreferrer">Download Sagnis releases</a></li>
@@ -103,7 +103,7 @@ function sagnis_admin_body_class( $classes ) {
 }
 
 /**
- * Hides the WordPress.org Events and News widget for the English-only beta MVP.
+ * Hides the WordPress.org Events and News widget for the English-only MVP.
  *
  * Removes dashboard_primary via the documented dashboard setup action so it
  * also disappears from Screen Options. A Sagnis-specific news module is planned

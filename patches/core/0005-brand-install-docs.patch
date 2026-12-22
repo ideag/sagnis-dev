@@ -29,7 +29,7 @@
 -<p>Welcome. WordPress is a very special project to me. Every developer and contributor adds something unique to the mix, and together we create something beautiful that I am proud to be a part of. Thousands of hours have gone into WordPress, and we are dedicated to making it better every day. Thank you for making it part of your world.</p>
 -<p style="text-align: right">&#8212; Matt Mullenweg</p>
 +<h2>About Sagnis</h2>
-+<p>Welcome to Sagnis. Sagnis is a distribution built on WordPress core with its own visual identity, earthy palette, and compatibility with the WordPress plugin and theme ecosystem. This beta release is <strong>Sagnis 1.0.0-beta.1</strong> on <strong>WordPress 7.2 compatibility</strong> and supports English (<code>en_US</code>) as the initial language.</p>
++<p>Welcome to Sagnis. Sagnis is a distribution built on WordPress core with its own visual identity, earthy palette, and compatibility with the WordPress plugin and theme ecosystem. This alpha release is <strong>Sagnis 1.0.0-alpha.1</strong> on <strong>WordPress 7.2 compatibility</strong> and supports English (<code>en_US</code>) as the initial language.</p>
  
 -<h2>Installation: Famous 5-minute install</h2>
 +<h2>Installation: 5-minute install</h2>
@@ -55,8 +55,8 @@
  
 -<h2>Updating</h2>
 -<h3>Using the Automatic Updater</h3>
-+<h2>Updating Sagnis (Manual in Beta)</h2>
-+<p><strong>Important:</strong> In the Sagnis beta, automatic core updates and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. Update Sagnis manually using verified release packages.</p>
++<h2>Updating Sagnis (Manual in Alpha)</h2>
++<p><strong>Important:</strong> In Sagnis alpha releases, automatic core updates and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. Update Sagnis manually using verified release packages.</p>
  <ol>
 -	<li>Open <span class="file"><a href="wp-admin/update-core.php">wp-admin/update-core.php</a></span> in your browser and follow the instructions.</li>
 -	<li>You wanted more, perhaps? That&#8217;s it!</li>
