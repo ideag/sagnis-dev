@@ -21,8 +21,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sagnis_site_icon_filename( $size ) {
 	$size = (int) $size;
 
+	if ( $size <= 16 ) {
+		return 'sagnis-icon-16.png';
+	}
 	if ( $size <= 32 ) {
 		return 'sagnis-icon-32.png';
+	}
+	if ( $size <= 48 ) {
+		return 'sagnis-icon-48.png';
 	}
 	if ( $size <= 64 ) {
 		return 'sagnis-icon-64.png';
@@ -72,7 +78,9 @@ function sagnis_filter_site_icon_url( $url, $size = 512, $blog_id = 0 ) {
 }
 
 /**
- * Adds a crisp vector SVG favicon in addition to PNG fallbacks when no custom icon is set.
+ * Adds a crisp simplified micro-mark SVG favicon in addition to core PNG
+ * fallbacks when no custom site icon is set. Core's wp_site_icon() also links
+ * the fallback micro-mark 32px and full-detail 192px PNGs at priority 99.
  */
 function sagnis_add_vector_favicon() {
 	$url = get_site_icon_url( 32, '' );
@@ -81,7 +89,7 @@ function sagnis_add_vector_favicon() {
 	}
 
 	if ( '' === $url || str_contains( $url, '/sagnis/assets/sagnis-icon-' ) ) {
-		printf( '<link rel="icon" href="%s" type="image/svg+xml" />' . "\n", esc_url( sagnis_asset_url( 'sagnis-icon.svg' ) ) );
+		printf( '<link rel="icon" href="%s" type="image/svg+xml" />' . "\n", esc_url( sagnis_asset_url( 'sagnis-favicon.svg' ) ) );
 	}
 }
 
@@ -116,4 +124,5 @@ function sagnis_filter_admin_bar_show_site_icons( $show_site_icons ) {
 
 add_filter( 'get_site_icon_url', 'sagnis_filter_site_icon_url', 10, 3 );
 add_action( 'wp_head', 'sagnis_add_vector_favicon', 1 );
+add_action( 'login_head', 'sagnis_add_vector_favicon', 1 );
 add_filter( 'wp_admin_bar_show_site_icons', 'sagnis_filter_admin_bar_show_site_icons' );

@@ -243,7 +243,7 @@ function sagnis_filter_admin_bar_menu( $wp_admin_bar ) {
 
 		$logo_args = array(
 			'id'    => 'wp-logo',
-			'title' => '<img class="sagnis-admin-bar-logo" src="' . esc_url( sagnis_asset_url( 'sagnis-icon-white.svg' ) ) . '" width="24" height="24" alt="" /><span class="screen-reader-text">' . esc_html__( 'About Sagnis' ) . '</span>',
+			'title' => '<img class="sagnis-admin-bar-logo" src="' . esc_url( sagnis_asset_url( 'sagnis-admin-mark.svg' ) ) . '" width="24" height="24" alt="" /><span class="screen-reader-text">' . esc_html__( 'About Sagnis' ) . '</span>',
 			'meta'  => $meta,
 		);
 
