@@ -1,0 +1,83 @@
+name: Test installable package
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  package:
+    name: Build and verify ZIP
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Set up npm
+        uses: ./.github/actions/setup-npm
+
+      - name: Read Gutenberg lock
+        id: gutenberg
+        run: |
+          node -e "const fs = require('fs'); const config = require('./tools/gutenberg/utils').readGutenbergConfig(); if (config.isMutable) throw new Error('Sagnis packages require an immutable Gutenberg commit'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'digest=' + config.digest.replace(/^sha256:/, '') + '\n');"
+
+      - name: Cache verified Gutenberg artifact
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: gutenberg
+          key: gutenberg-${{ runner.os }}-${{ steps.gutenberg.outputs.digest }}
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build WordPress
+        run: npm run build
+
+      - name: Package test ZIP
+        run: npm run package:zip -- "test-${{ github.run_number }}-${{ github.run_attempt }}"
+
+      - name: Verify installable archive
+        run: |
+          archive="dist/sagnis-test-${{ github.run_number }}-${{ github.run_attempt }}.zip"
+          unzip -tq "${archive}"
+          unzip -Z1 "${archive}" | grep '^wordpress/index.php$' >/dev/null
+          unzip -Z1 "${archive}" | grep '^wordpress/wp-admin/install.php$' >/dev/null
+          unzip -Z1 "${archive}" | grep '^wordpress/wp-includes/version.php$' >/dev/null
+          outside_entries="$(unzip -Z1 "${archive}" | grep -Ev '^wordpress(/|$)' || true)"
+          if [[ -n "${outside_entries}" ]]; then
+            echo 'Archive contains files outside wordpress/.' >&2
+            exit 1
+          fi
+          (cd dist && sha256sum -c "$(basename "${archive}").sha256")
+
+      - name: Upload test package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sagnis-test-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
