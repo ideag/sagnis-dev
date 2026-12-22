@@ -55,7 +55,7 @@ function sagnis_render_about_body() {
 					<?php
 					printf(
 						/* translators: %s: WordPress compatibility version. */
-						esc_html__( 'This beta release runs on WordPress %s compatibility and is published under the GPL, with full upstream licensing and contributor attribution preserved.' ),
+						esc_html__( 'This alpha release runs on WordPress %s compatibility and is published under the GPL, with full upstream licensing and contributor attribution preserved.' ),
 						esc_html( $wp_compat )
 					);
 					?>
@@ -85,9 +85,9 @@ function sagnis_render_about_body() {
 
 		<div class="about__section has-2-columns">
 			<div class="column has-subtle-background-color">
-				<h3><?php esc_html_e( 'Manual core updates for beta' ); ?></h3>
+				<h3><?php esc_html_e( 'Manual core updates in alpha' ); ?></h3>
 				<p>
-					<?php esc_html_e( 'During the beta, automatic and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. Update core manually by installing a verified Sagnis release ZIP.' ); ?>
+					<?php esc_html_e( 'During alpha, automatic and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. Update core manually by installing a verified Sagnis release ZIP.' ); ?>
 				</p>
 				<p>
 					<a class="button button-primary" href="<?php echo esc_url( sagnis_releases_url() ); ?>"><?php esc_html_e( 'Sagnis Releases' ); ?></a>

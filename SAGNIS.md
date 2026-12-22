@@ -99,13 +99,13 @@ The workflow has read-only repository permissions and never creates a GitHub Rel
 
 Sagnis runtime identity is separated from WordPress API compatibility so upstream patches remain reviewable:
 
-- `src/wp-includes/sagnis/` — Sagnis version (`1.0.0-beta.1`), product and support URLs, logo/icon assets, login, installer (`gettext` + `style_loader_tag`), and metadata hooks, and the beta manual-only core update policy.
+- `src/wp-includes/sagnis/` — Sagnis version (`1.0.0-alpha.1`), product and support URLs, logo/icon assets, login, installer (`gettext` + `style_loader_tag`), and metadata hooks, and the manual-only core update policy.
 - `src/wp-admin/sagnis/` — admin-only hooks for the Sagnis welcome panel, admin styles, and Sagnis palette CSS variables.
 - `patches/core/` — numbered `.patch` files for unavoidable direct edits to upstream core files. See [`patches/README.md`](patches/README.md) for the current patch inventory and rationale.
 
-Version mapping: **Sagnis `1.0.0-beta.1`** is the distribution release version (`sagnis_version()`), separate from the **WordPress `7.2`** compatibility version (`$wp_version` / `wp_get_wp_version()`, never modified). The beta is **English-only (`en_US`)**: the installer skips the language-pack step, and localized Sagnis support is not claimed before #7 is complete.
+Version mapping: **Sagnis `1.0.0-alpha.1`** is the distribution release version (`sagnis_version()`), separate from the **WordPress `7.2`** compatibility version (`$wp_version` / `wp_get_wp_version()`, never modified). Prerelease iterations follow the series `1.0.0-alpha.1`, `1.0.0-alpha.2`, … (`alpha.x` builds may repeat) before `1.0.0-beta.1` and the stable `1.0.0` release. Pre-release builds are **English-only (`en_US`)** for MVP: the installer skips the language-pack step, and localized Sagnis support is not claimed before #7 is complete.
 
-The beta core-update policy disables WordPress.org core version-check requests, upstream core offers, automatic core updates, and upstream core ZIP downloads. Plugin and theme update checks and manual updates remain enabled, while plugin and theme automatic updates are disabled by default on new installs. Plugin and theme updates are left untouched.
+The pre-release core-update policy disables WordPress.org core version-check requests, upstream core offers, automatic core updates, and upstream core ZIP downloads. Plugin and theme update checks and manual updates remain enabled, while plugin and theme automatic updates are disabled by default on new installs. Plugin and theme updates are left untouched.
 
 The remaining outbound WordPress.org connections, the data they send, and the eliminated calls-home endpoints are documented in [`docs/calls-home.md`](docs/calls-home.md).
 

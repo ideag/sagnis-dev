@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'SAGNIS_VERSION' ) ) {
-	define( 'SAGNIS_VERSION', '1.0.0-beta.1' );
+	define( 'SAGNIS_VERSION', '1.0.0-alpha.1' );
 }
 
 /**

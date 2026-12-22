@@ -1,6 +1,6 @@
 <?php
 /**
- * Sagnis beta manual-only core update policy, implemented via WordPress hooks.
+ * Sagnis alpha manual-only core update policy, implemented via WordPress hooks.
  *
  * WordPress.org core version checks, upstream core offers, automatic core updates,
  * and upstream core package downloads are disabled. Plugin and theme update checks
@@ -35,7 +35,7 @@ function sagnis_block_core_version_http_requests( $pre, $parsed_args, $url ) {
 	if ( 'api.wordpress.org' === $host && str_starts_with( $path, '/core/version-check' ) ) {
 		return new WP_Error(
 			'sagnis_core_updates_disabled',
-			'Sagnis beta uses manual core updates from verified Sagnis releases.'
+			'Sagnis alpha uses manual core updates from verified Sagnis releases.'
 		);
 	}
 
@@ -129,7 +129,7 @@ function sagnis_core_update_policy_notice() {
 
 	$message = sprintf(
 		/* translators: %s: Sagnis releases URL. */
-		__( 'Sagnis beta core updates are performed manually using a verified release ZIP. Automatic and WordPress.org core replacement updates are disabled; plugin and theme updates remain available. <a href="%s">Download Sagnis releases</a>.', 'sagnis' ),
+		__( 'Sagnis alpha core updates are performed manually using a verified release ZIP. Automatic and WordPress.org core replacement updates are disabled; plugin and theme updates remain available. <a href="%s">Download Sagnis releases</a>.', 'sagnis' ),
 		esc_url( sagnis_releases_url() )
 	);
 
