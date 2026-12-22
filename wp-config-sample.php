@@ -1,6 +1,6 @@
 <?php
 /**
- * The base configuration for WordPress
+ * The base configuration for Sagnis (WordPress-compatible).
  *
  * The wp-config.php creation script uses this file during the installation.
  * You don't have to use the website, you can copy this file to "wp-config.php"
@@ -13,13 +13,13 @@
  * * Database table prefix
  * * ABSPATH
  *
- * @link https://developer.wordpress.org/advanced-administration/wordpress/wp-config/
+ * @link https://github.com/sagnis/sagnis-dev/blob/main/SAGNIS.md
  *
  * @package WordPress
  */
 
 // ** Database settings - You can get this info from your web host ** //
-/** The name of the database for WordPress */
+/** The name of the database for Sagnis */
 define( 'DB_NAME', 'database_name_here' );
 
 /** Database username */
@@ -74,7 +74,7 @@ define( 'NONCE_SALT',       'put your unique phrase here' );
 $table_prefix = 'wp_';
 
 /**
- * For developers: WordPress debugging mode.
+ * For developers: debugging mode.
  *
  * Change this to true to enable the display of notices during development.
  * It is strongly recommended that plugin and theme developers use WP_DEBUG

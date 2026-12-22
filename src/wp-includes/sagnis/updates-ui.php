@@ -44,6 +44,8 @@ function sagnis_filter_updates_screen_gettext( $translation, $text ) {
 		'<a href="https://wordpress.org/documentation/article/plugins-themes-auto-updates/">Documentation on Auto-updates</a>' => '<a href="' . esc_url( $docs_url ) . '">Sagnis Documentation</a>',
 		'<a href="https://developer.wordpress.org/advanced-administration/wordpress/common-errors/">Common Errors</a>' => '<a href="' . esc_url( $docs_url ) . '">Common Errors (Sagnis Docs)</a>',
 		'<a href="https://wordpress.org/support/forums/">Support forums</a>' => '<a href="' . esc_url( sagnis_support_url() ) . '">Sagnis support and issues</a>',
+		'Auto-updates can be enabled or disabled for WordPress major versions and for each individual theme or plugin. Themes or plugins with auto-updates enabled will display the estimated date of the next auto-update. Auto-updates depends on the WP-Cron task scheduling system.' => 'Core auto-updates are disabled in Sagnis and core updates are performed manually with verified release ZIPs. Auto-updates can be enabled per plugin or theme from their respective screens, and are disabled by default on new installs. Auto-updates depend on the WP-Cron task scheduling system.',
+		'Please note: Third-party themes and plugins, or custom code, may override WordPress scheduling.' => 'Please note: Third-party themes and plugins, or custom code, may override Sagnis scheduling.',
 	);
 
 	return isset( $map[ $text ] ) ? $map[ $text ] : $translation;

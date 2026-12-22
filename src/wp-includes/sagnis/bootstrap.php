@@ -17,6 +17,10 @@ require_once __DIR__ . '/core-updates.php';
 require_once __DIR__ . '/installer.php';
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/updates-ui.php';
+require_once __DIR__ . '/dashboard.php';
+require_once __DIR__ . '/errors.php';
+require_once __DIR__ . '/site-icon.php';
+require_once __DIR__ . '/admin-help.php';
 require_once __DIR__ . '/sample-data.php';
 require_once __DIR__ . '/editor.php';
 
