@@ -706,15 +706,46 @@ __test_assert( ! str_contains( $ser_plugin_body, 'commercial-vendor.example.com'
 $excl_cb = function ( $include, $file ) {
 	return 'akismet/akismet.php' === $file ? false : $include;
 };
-add_filter( 'sagnis_plugin_updates_from_wporg', $excl_cb, 10, 2 );
+add_filter( 'sagnis.plugin_updates_from_wporg', $excl_cb, 10, 2 );
 $body_filtered = sagnis_minimize_plugin_update_body( array( 'plugins' => json_encode( array( 'plugins' => array( 'akismet/akismet.php' => array( 'Version' => '5.0', 'UpdateURI' => '' ) ) ) ) ) );
 $decoded_filtered = json_decode( $body_filtered['plugins'], true );
-__test_assert( array() === $decoded_filtered['plugins'], 'sagnis_plugin_updates_from_wporg filter can exclude a plugin.' );
+__test_assert( array() === $decoded_filtered['plugins'], 'sagnis.plugin_updates_from_wporg filter can exclude a plugin.' );
 $GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $excl_cb ) {
-	return ! ( 'sagnis_plugin_updates_from_wporg' === $entry[0] && $entry[1] === $excl_cb );
+	return ! ( 'sagnis.plugin_updates_from_wporg' === $entry[0] && $entry[1] === $excl_cb );
 } ) );
 $after_clean = sagnis_minimize_plugin_update_body( array( 'plugins' => '{"plugins":{"akismet/akismet.php":{"Version":"5.0","UpdateURI":""}}}' ) );
 __test_assert( isset( json_decode( $after_clean['plugins'], true )['plugins']['akismet/akismet.php'] ), 'Removing test filter restores plugin inclusion.' );
+
+// Other renamed sagnis.* call-home filters also take effect under their new tags.
+$ua_cb = static function ( $ua ) {
+	return 'SagnisCustomUA/1.0';
+};
+add_filter( 'sagnis.calls_home_user_agent', $ua_cb, 10, 1 );
+__test_assert( 'SagnisCustomUA/1.0' === sagnis_calls_home_user_agent(), 'sagnis.calls_home_user_agent filter overrides wp.org User-Agent (function name unchanged).' );
+$GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $ua_cb ) {
+	return ! ( 'sagnis.calls_home_user_agent' === $entry[0] && $entry[1] === $ua_cb );
+} ) );
+
+$theme_excl_cb = static function ( $include, $stylesheet ) {
+	return 'twentytwentyfour' === $stylesheet ? false : $include;
+};
+add_filter( 'sagnis.theme_updates_from_wporg', $theme_excl_cb, 10, 2 );
+$body_t_excl = sagnis_minimize_theme_update_body( array( 'themes' => '{"themes":{"twentytwentyfour":{"Version":"1.0"}}}' ) );
+__test_assert( array() === json_decode( $body_t_excl['themes'], true )['themes'], 'sagnis.theme_updates_from_wporg filter can exclude a theme.' );
+$GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $theme_excl_cb ) {
+	return ! ( 'sagnis.theme_updates_from_wporg' === $entry[0] && $entry[1] === $theme_excl_cb );
+} ) );
+
+$policy_cb = static function ( $policy ) {
+	$policy['recommended_version'] = '8.4';
+	return $policy;
+};
+add_filter( 'sagnis.php_version_policy', $policy_cb, 10, 1 );
+$filtered_policy = sagnis_local_php_version_policy();
+__test_assert( '8.4' === $filtered_policy['recommended_version'], 'sagnis.php_version_policy filter modifies local Serve Happy policy array.' );
+$GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $policy_cb ) {
+	return ! ( 'sagnis.php_version_policy' === $entry[0] && $entry[1] === $policy_cb );
+} ) );
 
 $reset_logs();
 $theme_resp = __test_send_core_theme_update_check();

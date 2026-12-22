@@ -123,12 +123,16 @@ The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.ph
 
 `npm run test:sagnis` runs brand asset verification, core patch verification (proves patches reverse cleanly to baseline and apply forward to reproduce `src/`), and `tests/sagnis/brand-tests.php`. PHP CLI is required. `npm run patches:apply` applies all core patches idempotently to an unpatched source tree.
 
-## Developer generator hook: `sagnis_the_generator`
+## Custom hook naming convention
+
+All **Sagnis-defined hooks** (both filters and actions, including custom hooks emitted from core patches in `patches/core/`) use the **`sagnis.`** prefix (e.g. `sagnis.version`, `sagnis.replace_about_body`). PHP function names keep the `sagnis_` underscore prefix and are unchanged. Native WordPress hooks subscribed to by Sagnis always keep their upstream names.
+
+## Developer generator hook: `sagnis.the_generator`
 
 Core's `the_generator` filter passes `$type = ''` when invoked through feed hooks (tracked upstream in #23). Sagnis leaves core's hook untouched for compatibility and exposes a consistent developer-facing filter at the end of core's generator pipeline (`the_generator` priority `9999`):
 
 ```php
-add_filter( 'sagnis_the_generator', function ( $generator, $type, $core_type ) {
+add_filter( 'sagnis.the_generator', function ( $generator, $type, $core_type ) {
     // $type is always resolved: 'html', 'xhtml', 'rss2', 'atom', 'rdf', or 'comment' (never '' on feeds).
     // $core_type is core's raw argument ('' on feed hooks) for reference.
     return $generator;
@@ -151,7 +155,7 @@ The admin theme work (#9) is implemented as a **new WordPress admin color scheme
 
 - **Palette and tokens:** Forest `#2F5D3A` (primary buttons, active menu items, links, focus rings), Earth `#3D2D22` (sidebar and admin bar background), Bark `#5A3E2B` (secondary accents/notification bubbles), Moss `#6F8F57` and Cream `#F5F1E8` accents. Contrast for text/menu/button pairs is checked against WCAG AA (4.5:1) in `tests/sagnis/admin-color-tests.php`.
 - **Default rule:** new users created via `wp_insert_user()` (`user_register` hook, including fresh installer admins) get `admin_color = sagnis` when the creation payload didn't specify a scheme. Users with no stored value fall back to `sagnis` via `get_user_option_admin_color`. Explicit choices are never overwritten — a user selecting `Default` (Modern) or any other scheme in **Profile → Administration Color Scheme** keeps that choice.
-- **Opt out of default:** site owners can `add_filter( 'sagnis_default_admin_color_scheme', fn() => 'modern' );` to default new users to Modern instead.
+- **Opt out of default:** site owners can `add_filter( 'sagnis.default_admin_color_scheme', fn() => 'modern' );` to default new users to Modern instead.
 - **Files:**
   - Registration/default hooks: `src/wp-includes/sagnis/color-scheme.php` (in `wp-includes` so it runs during web, CLI, and Playground installation user creation too).
   - Sass source: `tools/sagnis/color-scheme/colors.scss` (compiles core's `_admin.scss` variables plus `body.admin-color-sagnis` `--wp-admin-theme-color*` custom properties).

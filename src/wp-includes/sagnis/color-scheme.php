@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function sagnis_default_admin_color_scheme() {
-	$scheme = apply_filters( 'sagnis_default_admin_color_scheme', 'sagnis' );
+	$scheme = apply_filters( 'sagnis.default_admin_color_scheme', 'sagnis' );
 	return is_string( $scheme ) && '' !== $scheme ? $scheme : 'sagnis';
 }
 

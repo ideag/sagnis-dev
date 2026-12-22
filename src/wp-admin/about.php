@@ -42,7 +42,7 @@ $version_text = sprintf(
 
 require_once ABSPATH . 'wp-admin/admin-header.php';
 ?>
-<?php if ( ! apply_filters( 'sagnis_replace_about_body', false ) ) : // Sagnis: allow distribution About content. ?>
+<?php if ( ! apply_filters( 'sagnis.replace_about_body', false ) ) : // Sagnis: allow distribution About content. ?>
 	<div class="wrap about__container">
 
 		<div class="about__header">
@@ -288,7 +288,7 @@ require_once ABSPATH . 'wp-admin/admin-header.php';
 		</div>
 	</div>
 <?php else : ?>
-	<?php do_action( 'sagnis_render_about_body' ); ?>
+	<?php do_action( 'sagnis.render_about_body' ); ?>
 <?php endif; ?>
 
 <?php require_once ABSPATH . 'wp-admin/admin-footer.php'; ?>

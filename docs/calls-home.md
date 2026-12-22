@@ -42,11 +42,11 @@ All behavior described here is implemented hooks-first with **zero upstream core
 
 Instead of querying Serve Happy, `sagnis_local_php_version_policy()` builds the response `wp_check_php_version()` expects locally from `PHP_VERSION`:
 
-- Minimum required PHP: `$required_php_version` from `wp-includes/version.php` (`7.4` for the WP 7.2 compatibility baseline), filterable via `sagnis_minimum_php_version`.
-- Recommended PHP: `8.3` (matches the recommendation in `src/readme.html`), filterable via `sagnis_recommended_php_version`.
+- Minimum required PHP: `$required_php_version` from `wp-includes/version.php` (`7.4` for the WP 7.2 compatibility baseline), filterable via `sagnis.minimum_php_version`.
+- Recommended PHP: `8.3` (matches the recommendation in `src/readme.html`), filterable via `sagnis.recommended_php_version`.
 - `is_supported` and `is_acceptable`: `PHP_VERSION >=` minimum required version.
-- `is_secure`: `PHP_VERSION >= 8.3` (PHP 8.1 is EOL and PHP 8.2 security support ends Dec 2026), filterable via `sagnis_secure_php_version`.
-- Core's own code in `wp_check_php_version()` still runs `wp_is_php_version_acceptable` and its local `< 8.0` check afterward (`is_lower_than_future_minimum` and forced `is_acceptable = false` below PHP 8.0). Dashboard/Site Health therefore still surface local PHP upgrade warnings on old PHP releases — with **zero network requests**. The complete array is also filterable via `sagnis_php_version_policy`.
+- `is_secure`: `PHP_VERSION >= 8.3` (PHP 8.1 is EOL and PHP 8.2 security support ends Dec 2026), filterable via `sagnis.secure_php_version`.
+- Core's own code in `wp_check_php_version()` still runs `wp_is_php_version_acceptable` and its local `< 8.0` check afterward (`is_lower_than_future_minimum` and forced `is_acceptable = false` below PHP 8.0). Dashboard/Site Health therefore still surface local PHP upgrade warnings on old PHP releases — with **zero network requests**. The complete array is also filterable via `sagnis.php_version_policy`.
 
 ### Site Health changes
 
@@ -82,18 +82,19 @@ Minimal JSON POST payloads were tested against the live `https://api.wordpress.o
 - **Only the `plugins` form field** (`{"plugins": {"akismet/akismet.php": {"Version": "1.0"}}}`) with no `locale`, `all`, `translations`, or `active` fields returned complete update info (`new_version`, `package` ZIP URL, icons, etc.) for outdated versions — including inactive plugins (active/inactive distinction is only used locally by WordPress).
 - **Only the `themes` form field** (`{"themes": {"twentytwentythree": {"Version": "1.0"}}}`) likewise returned complete theme update info (`new_version`, `package`).
 - Per the MVP privacy requirement, plugins and themes declaring a non-WordPress.org `Update URI` are **never sent** to `api.wordpress.org`. Their core local custom-update filters (`update_plugins_{$hostname}` / `update_theme_updates_from_...` reading core's unmodified local plugin/theme arrays) continue to run locally because Sagnis only alters the HTTP request body.
-- Site owners or custom update integrations can also exclude additional items via `sagnis_plugin_updates_from_wporg` / `sagnis_theme_updates_from_wporg` filters.
+- Site owners or custom update integrations can also exclude additional items via `sagnis.plugin_updates_from_wporg` / `sagnis.theme_updates_from_wporg` filters.
 
 ### Developer filters added by `calls-home.php`
 
 | Filter | Purpose |
 | --- | --- |
-| `sagnis_calls_home_user_agent` | Customize the WordPress.org User-Agent string (URLs/`://` are rejected and fall back to the default non-URL string). |
-| `sagnis_plugin_updates_from_wporg` (`$include`, `$plugin_file`, `$data`) | Whether a specific plugin is reported to WordPress.org in update checks (default excludes non-WordPress.org `Update URI`). |
-| `sagnis_theme_updates_from_wporg` (`$include`, `$stylesheet`, `$data`) | Whether a specific theme is reported to WordPress.org in update checks (default excludes non-WordPress.org `Update URI`). |
-| `sagnis_minimum_php_version` | Override minimum required PHP version used in the local Serve Happy policy. |
-| `sagnis_recommended_php_version` | Override recommended PHP version in the local Serve Happy policy. |
-| `sagnis_php_version_policy` | Filter the complete local Serve Happy response array. |
+| `sagnis.calls_home_user_agent` | Customize the WordPress.org User-Agent string (URLs/`://` are rejected and fall back to the default non-URL string). |
+| `sagnis.plugin_updates_from_wporg` (`$include`, `$plugin_file`, `$data`) | Whether a specific plugin is reported to WordPress.org in update checks (default excludes non-WordPress.org `Update URI`). |
+| `sagnis.theme_updates_from_wporg` (`$include`, `$stylesheet`, `$data`) | Whether a specific theme is reported to WordPress.org in update checks (default excludes non-WordPress.org `Update URI`). |
+| `sagnis.minimum_php_version` | Override minimum required PHP version used in the local Serve Happy policy. |
+| `sagnis.recommended_php_version` | Override recommended PHP version in the local Serve Happy policy. |
+| `sagnis.secure_php_version` | Override the minimum PHP version considered secure in the local Serve Happy policy (default `8.3`). |
+| `sagnis.php_version_policy` | Filter the complete local Serve Happy response array. |
 
 ## Third-party pings and non-WordPress.org connections (note on `ping_sites`)
 

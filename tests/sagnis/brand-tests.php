@@ -475,11 +475,11 @@ __test_assert( 'Sagnis/1.0.0-alpha.1; WordPress/7.2; http://example.test' === $u
 $custom_ua = sagnis_filter_http_request_user_agent( array( 'user-agent' => 'MyPlugin/1.0' ), 'https://api.example.test/' );
 __test_assert( 'MyPlugin/1.0' === $custom_ua['user-agent'], 'Custom plugin User-Agent is not altered.' );
 
-// sagnis_the_generator developer hook receives resolved $type (even when core passes '').
+// sagnis.the_generator developer hook receives resolved $type (even when core passes '').
 $captured_type      = null;
 $captured_core_type = null;
 add_filter(
-	'sagnis_the_generator',
+	'sagnis.the_generator',
 	static function ( $gen, $type, $core_type ) use ( &$captured_type, &$captured_core_type ) {
 		$captured_type      = $type;
 		$captured_core_type = $core_type;
@@ -489,8 +489,8 @@ add_filter(
 	3
 );
 $feed_result = apply_filters( 'the_generator', '<generator>https://wordpress.org/?v=7.2</generator>', '' );
-__test_assert( 'rss2' === $captured_type && '' === $captured_core_type, 'sagnis_the_generator supplies resolved rss2 type alongside raw empty core type.' );
-__test_assert( $feed_result === '<generator>https://sagnis.org/?v=1.0.0-alpha.1</generator>', 'sagnis_the_generator returns filterable Sagnis generator markup.' );
+__test_assert( 'rss2' === $captured_type && '' === $captured_core_type, 'sagnis.the_generator supplies resolved rss2 type alongside raw empty core type.' );
+__test_assert( $feed_result === '<generator>https://sagnis.org/?v=1.0.0-alpha.1</generator>', 'sagnis.the_generator returns filterable Sagnis generator markup.' );
 
 
 // Error and fatal-error branding.
@@ -553,18 +553,63 @@ foreach ( $GLOBALS['registered_filters'] as $entry ) {
 	$body_filter_callbacks[ $entry[0] ][] = $entry[1];
 }
 foreach ( array(
-	'sagnis_replace_about_body' => 'sagnis_should_replace_about_body',
-	'sagnis_replace_about_privacy_body' => 'sagnis_should_replace_about_privacy_body',
-	'sagnis_replace_about_contribute_body' => 'sagnis_should_replace_about_contribute_body',
+	'sagnis.replace_about_body' => 'sagnis_should_replace_about_body',
+	'sagnis.replace_about_privacy_body' => 'sagnis_should_replace_about_privacy_body',
+	'sagnis.replace_about_contribute_body' => 'sagnis_should_replace_about_contribute_body',
 ) as $filter_name => $cb ) {
 	__test_assert( in_array( $cb, $body_filter_callbacks[ $filter_name ] ?? array(), true ), "Boolean filter {$filter_name} registered with matching callback." );
 }
 foreach ( array(
-	'sagnis_render_about_body' => 'sagnis_render_about_body',
-	'sagnis_render_about_privacy_body' => 'sagnis_render_about_privacy_body',
-	'sagnis_render_about_contribute_body' => 'sagnis_render_about_contribute_body',
+	'sagnis.render_about_body' => 'sagnis_render_about_body',
+	'sagnis.render_about_privacy_body' => 'sagnis_render_about_privacy_body',
+	'sagnis.render_about_contribute_body' => 'sagnis_render_about_contribute_body',
 ) as $action_name => $cb ) {
 	__test_assert( in_array( $cb, $body_filter_callbacks[ $action_name ] ?? array(), true ), "Render action {$action_name} registered with matching callback." );
+}
+
+// Verify sagnis.version and sagnis.home_url dot-prefixed filters run and keep function names unchanged.
+$sver_cb = static function () {
+	return '9.9.9-test';
+};
+add_filter( 'sagnis.version', $sver_cb, 10, 1 );
+__test_assert( '9.9.9-test' === sagnis_version(), 'sagnis.version filter changes version output while sagnis_version() function name is unchanged.' );
+$GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $sver_cb ) {
+	return ! ( 'sagnis.version' === $entry[0] && $entry[1] === $sver_cb );
+} ) );
+
+$shome_cb = static function () {
+	return 'https://example-alpha.test';
+};
+add_filter( 'sagnis.home_url', $shome_cb, 10, 1 );
+__test_assert( 'https://example-alpha.test' === sagnis_home_url(), 'sagnis.home_url filter changes home URL while sagnis_home_url() function name is unchanged.' );
+$GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $shome_cb ) {
+	return ! ( 'sagnis.home_url' === $entry[0] && $entry[1] === $shome_cb );
+} ) );
+
+// Guard convention: no custom sagnis_* hook tags remain in Sagnis modules, patch-emitted hooks, or patch files.
+$hook_tag_scan_files = array_merge(
+	glob( ABSPATH . 'wp-includes/sagnis/*.php' ) ?: array(),
+	glob( ABSPATH . 'wp-admin/sagnis/*.php' ) ?: array(),
+	array(
+		ABSPATH . 'wp-admin/about.php',
+		ABSPATH . 'wp-admin/privacy.php',
+		ABSPATH . 'wp-admin/contribute.php',
+		ABSPATH . 'wp-admin/includes/upgrade.php',
+	)
+);
+$legacy_hook_tag_re = '/\b(?:apply_filters|do_action|add_filter|add_action)\(\s*[\'"]sagnis_/';
+foreach ( $hook_tag_scan_files as $scan_file ) {
+	$contents = file_get_contents( $scan_file );
+	__test_assert( 0 === preg_match( $legacy_hook_tag_re, (string) $contents ), 'No legacy sagnis_* hook tag in ' . basename( $scan_file ) );
+}
+foreach ( glob( dirname( ABSPATH ) . '/patches/core/*.patch' ) ?: array() as $patch_file ) {
+	$patch_hits = 0;
+	foreach ( explode( "\n", (string) file_get_contents( $patch_file ) ) as $patch_line ) {
+		if ( str_starts_with( $patch_line, '+' ) && preg_match( $legacy_hook_tag_re, substr( $patch_line, 1 ) ) ) {
+			++$patch_hits;
+		}
+	}
+	__test_assert( 0 === $patch_hits, 'No added sagnis_* custom hook tag in patch ' . basename( $patch_file ) );
 }
 
 echo 'Sagnis brand tests passed (' . $GLOBALS['tests_run'] . " assertions).\n";
