@@ -79,6 +79,57 @@ function sagnis_filter_installed_email( $installed_email, $user, $blog_title, $b
 	return $installed_email;
 }
 
+/**
+ * Provides 'Sagnis' when the multisite network site_name option is stored as an empty string.
+ *
+ * Core falls back to a literal 'WordPress' (not passed through gettext) in ms-functions.php
+ * for welcome subjects and From names when site_name is empty. Filtering the read value
+ * avoids patching ms-functions.php and never writes to the database.
+ *
+ * @param mixed $value Network option value.
+ * @return mixed
+ */
+function sagnis_filter_empty_network_site_name( $value ) {
+	if ( is_string( $value ) && '' === $value ) {
+		return 'Sagnis';
+	}
+
+	return $value;
+}
+
+/**
+ * Replaces a bare 'WordPress' From display name in wp_mail() headers with 'Sagnis'.
+ *
+ * ms-functions.php passes headers such as `From: "WordPress" <...>` directly to wp_mail().
+ * Even though wp_mail_from_name already overrides the PHPMailer From name, normalizing the
+ * raw header keeps SMTP plugins, pre_wp_mail handlers, and mail loggers from seeing WordPress.
+ * Custom non-WordPress sender names (such as a network's site name) are left untouched.
+ *
+ * @param array $atts wp_mail() arguments.
+ * @return array
+ */
+function sagnis_filter_wp_mail_args( $atts ) {
+	if ( ! is_array( $atts ) || ! isset( $atts['headers'] ) ) {
+		return $atts;
+	}
+
+	$pattern = '/^From:[ \t]*(?:"WordPress"|WordPress)(?=[ \t]*<)/mi';
+
+	if ( is_array( $atts['headers'] ) ) {
+		foreach ( $atts['headers'] as $key => $header ) {
+			if ( is_string( $header ) ) {
+				$atts['headers'][ $key ] = (string) preg_replace( $pattern, 'From: Sagnis', $header );
+			}
+		}
+	} elseif ( is_string( $atts['headers'] ) && '' !== $atts['headers'] ) {
+		$atts['headers'] = (string) preg_replace( $pattern, 'From: Sagnis', $atts['headers'] );
+	}
+
+	return $atts;
+}
+
 add_filter( 'gettext', 'sagnis_filter_sample_data_gettext', 10, 2 );
 add_filter( 'sagnis_sample_comment_email', 'sagnis_filter_sample_comment_email' );
 add_filter( 'wp_installed_email', 'sagnis_filter_installed_email', 20, 5 );
+add_filter( 'site_option_site_name', 'sagnis_filter_empty_network_site_name', 10, 1 );
+add_filter( 'wp_mail', 'sagnis_filter_wp_mail_args', 10, 1 );
