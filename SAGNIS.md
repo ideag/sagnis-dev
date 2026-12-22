@@ -125,7 +125,7 @@ The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.ph
 
 ## Custom hook naming convention
 
-All **Sagnis-defined hooks** (both filters and actions, including custom hooks emitted from core patches in `patches/core/`) use the **`sagnis.`** prefix (e.g. `sagnis.version`, `sagnis.replace_about_body`). PHP function names keep the `sagnis_` underscore prefix and are unchanged. Native WordPress hooks subscribed to by Sagnis always keep their upstream names.
+All **Sagnis-defined hooks** (both filters and actions, including custom hooks emitted from core patches in `patches/core/`) use the **`sagnis.`** prefix (e.g. `sagnis.version`, `sagnis.replace_about_body`). **This convention also applies to JavaScript hooks** if/when Sagnis introduces custom hooks via `@wordpress/hooks` (`applyFilters` / `doAction` — e.g. `applyFilters( 'sagnis.exampleFilter', ... )`, never custom `sagnis_` tags). PHP function names keep the `sagnis_` underscore prefix and are unchanged. Native WordPress hooks (PHP or JS) subscribed to by Sagnis always keep their upstream names.
 
 ## Developer generator hook: `sagnis.the_generator`
 
