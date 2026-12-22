@@ -4,8 +4,9 @@
  *
  * Hooks-first policy for issue #11:
  * - Rewrites User-Agent and strips identifying headers on all wordpress.org requests.
- * - Minimizes plugin/theme update-check payloads to Version + active slugs, en_US locales,
- *   and strips update_stats unless explicitly opted in via filter.
+ * - Sends only the required plugins/themes map (slug key => Version) on update checks,
+ *   omitting locale, active lists, translations metadata, and update_stats, and
+ *   excluding plugins/themes with a non-WordPress.org Update URI.
  * - Blocks narrow, non-essential WordPress.org endpoints (checksums, community events,
  *   Serve Happy, Browse Happy, core translations API and core translation packages,
  *   news feeds). Plugin/theme update checks, info APIs, packages, and downloads are
@@ -75,129 +76,102 @@ function sagnis_filter_wporg_default_user_agent( $user_agent, $url = '' ) {
 }
 
 /**
- * Filters translations metadata in update-check bodies down to en_US entries only.
+ * Determines whether a plugin updates from WordPress.org (default rule + filter).
  *
- * Supports both map shapes core produces: textdomain => locale => data and lists
- * of entries with a 'language' key. Everything non-en_US is dropped.
+ * Plugins declaring a non-WordPress.org Update URI header do not update from
+ * WordPress.org and are never included in outbound update-check reports.
  *
- * @param string $translations_json JSON-encoded translations body field.
- * @return string JSON-encoded en_US-only translations map.
+ * @param string $plugin_file Plugin file key (e.g. akismet/akismet.php).
+ * @param array  $data        Plugin header data.
+ * @return bool
  */
-function sagnis_minimize_update_translations( $translations_json ) {
-	$decoded = json_decode( (string) $translations_json, true );
-	$clean   = array();
+function sagnis_plugin_updates_from_wporg( $plugin_file, $data ) {
+	$update_uri = isset( $data['UpdateURI'] ) ? trim( (string) $data['UpdateURI'] ) : '';
+	$from_wporg = true;
 
-	if ( is_array( $decoded ) ) {
-		foreach ( $decoded as $key => $value ) {
-			if ( 'en_US' === (string) $key ) {
-				$clean['en_US'] = $value;
-				continue;
-			}
-
-			if ( is_array( $value ) ) {
-				// Nested textdomain => ( locale => headers | list of language entries ).
-				$sub = array();
-				foreach ( $value as $sub_key => $sub_value ) {
-					if ( 'en_US' === (string) $sub_key ) {
-						$sub['en_US'] = $sub_value;
-					} elseif ( is_array( $sub_value ) && isset( $sub_value['language'] ) && 'en_US' === (string) $sub_value['language'] ) {
-						$sub[] = $sub_value;
-					}
-				}
-				if ( ! empty( $sub ) ) {
-					$clean[ $key ] = $sub;
-				}
-			}
-		}
+	if ( '' !== $update_uri ) {
+		$host       = wp_parse_url( $update_uri, PHP_URL_HOST );
+		$from_wporg = is_string( $host ) && sagnis_calls_home_is_wporg_host( $host );
 	}
 
-	return wp_json_encode( $clean );
+	return (bool) apply_filters( 'sagnis_plugin_updates_from_wporg', $from_wporg, $plugin_file, $data );
 }
 
 /**
- * Minimizes the plugin update-check request body.
+ * Determines whether a theme updates from WordPress.org (default rule + filter).
  *
- * Live API verification (api.wordpress.org/plugins/update-check/1.1/) confirmed that
- * Version-only plugin entries return available updates for BOTH active and inactive
- * plugins, and that sending UpdateURI causes the API to skip a WordPress.org plugin.
- * Custom UpdateURI plugins continue to be handled by core's local update_plugins_{$hostname}
- * filters, which read from core's unmodified local $plugins array.
+ * @param string $stylesheet Theme stylesheet/slug key.
+ * @param array  $data       Theme header data.
+ * @return bool
+ */
+function sagnis_theme_updates_from_wporg( $stylesheet, $data ) {
+	$update_uri = isset( $data['UpdateURI'] ) ? trim( (string) $data['UpdateURI'] ) : '';
+	$from_wporg = true;
+
+	if ( '' !== $update_uri ) {
+		$host       = wp_parse_url( $update_uri, PHP_URL_HOST );
+		$from_wporg = is_string( $host ) && sagnis_calls_home_is_wporg_host( $host );
+	}
+
+	return (bool) apply_filters( 'sagnis_theme_updates_from_wporg', $from_wporg, $stylesheet, $data );
+}
+
+/**
+ * Builds the strict minimal plugin update-check POST body.
  *
- * @param array $body HTTP POST body array.
- * @return array Minimized POST body.
+ * Live API verification confirmed api.wordpress.org/plugins/update-check/1.1/
+ * returns updates when sent ONLY the plugins map ({"plugins": {file: {"Version"}}})
+ * with no locale, active list, translations, all flag, or update_stats fields.
+ *
+ * Only wp.org-sourced plugins are included. Core's local $plugins array is not
+ * modified, so custom Update URI handlers in core (update_plugins_{$hostname})
+ * still run locally with full plugin headers.
+ *
+ * @param array $body Original HTTP POST body array (used only as input).
+ * @return array Minimal body containing only the plugins field.
  */
 function sagnis_minimize_plugin_update_body( $body ) {
 	$decoded = json_decode( (string) ( $body['plugins'] ?? '' ), true );
-	if ( is_array( $decoded ) ) {
-		$plugins = array();
-		if ( isset( $decoded['plugins'] ) && is_array( $decoded['plugins'] ) ) {
-			foreach ( $decoded['plugins'] as $file => $data ) {
-				if ( is_array( $data ) ) {
-					$plugins[ (string) $file ] = array(
-						'Version' => (string) ( $data['Version'] ?? '' ),
-					);
-				}
+	$plugins = array();
+
+	if ( is_array( $decoded ) && isset( $decoded['plugins'] ) && is_array( $decoded['plugins'] ) ) {
+		foreach ( $decoded['plugins'] as $file => $data ) {
+			if ( is_array( $data ) && sagnis_plugin_updates_from_wporg( (string) $file, $data ) ) {
+				$plugins[ (string) $file ] = array(
+					'Version' => (string) ( $data['Version'] ?? '' ),
+				);
 			}
 		}
-
-		$payload = array( 'plugins' => $plugins );
-		if ( isset( $decoded['active'] ) && is_array( $decoded['active'] ) ) {
-			$payload['active'] = array_values( array_map( 'strval', $decoded['active'] ) );
-		}
-		$body['plugins'] = wp_json_encode( $payload );
 	}
 
-	$body['locale']       = wp_json_encode( array( 'en_US' ) );
-	$body['translations'] = sagnis_minimize_update_translations( $body['translations'] ?? '' );
-
-	$allow_stats = (bool) apply_filters( 'sagnis_allow_plugin_theme_update_stats', false, 'plugins' );
-	if ( ! $allow_stats ) {
-		unset( $body['update_stats'] );
-	}
-
-	return $body;
+	return array(
+		'plugins' => wp_json_encode( array( 'plugins' => $plugins ) ),
+	);
 }
 
 /**
- * Minimizes the theme update-check request body.
+ * Builds the strict minimal theme update-check POST body (themes field only).
  *
- * Live API verification (api.wordpress.org/themes/update-check/1.1/) confirmed that
- * Version-only theme entries keyed by stylesheet return updates (and custom unknown
- * theme keys do not interfere with other themes).
- *
- * @param array $body HTTP POST body array.
- * @return array Minimized POST body.
+ * @param array $body Original HTTP POST body array.
+ * @return array Minimal body containing only the themes field.
  */
 function sagnis_minimize_theme_update_body( $body ) {
 	$decoded = json_decode( (string) ( $body['themes'] ?? '' ), true );
-	if ( is_array( $decoded ) ) {
-		$themes = array();
-		if ( isset( $decoded['themes'] ) && is_array( $decoded['themes'] ) ) {
-			foreach ( $decoded['themes'] as $stylesheet => $data ) {
-				if ( is_array( $data ) ) {
-					$themes[ (string) $stylesheet ] = array(
-						'Version' => (string) ( $data['Version'] ?? '' ),
-					);
-				}
+	$themes  = array();
+
+	if ( is_array( $decoded ) && isset( $decoded['themes'] ) && is_array( $decoded['themes'] ) ) {
+		foreach ( $decoded['themes'] as $stylesheet => $data ) {
+			if ( is_array( $data ) && sagnis_theme_updates_from_wporg( (string) $stylesheet, $data ) ) {
+				$themes[ (string) $stylesheet ] = array(
+					'Version' => (string) ( $data['Version'] ?? '' ),
+				);
 			}
 		}
-
-		$payload = array( 'themes' => $themes );
-		if ( isset( $decoded['active'] ) && is_string( $decoded['active'] ) ) {
-			$payload['active'] = $decoded['active'];
-		}
-		$body['themes'] = wp_json_encode( $payload );
 	}
 
-	$body['locale']       = wp_json_encode( array( 'en_US' ) );
-	$body['translations'] = sagnis_minimize_update_translations( $body['translations'] ?? '' );
-
-	$allow_stats = (bool) apply_filters( 'sagnis_allow_plugin_theme_update_stats', false, 'themes' );
-	if ( ! $allow_stats ) {
-		unset( $body['update_stats'] );
-	}
-
-	return $body;
+	return array(
+		'themes' => wp_json_encode( array( 'themes' => $themes ) ),
+	);
 }
 
 /**
@@ -206,7 +180,7 @@ function sagnis_minimize_theme_update_body( $body ) {
  * - Replaces User-Agent (including 'Sagnis/x; WordPress/y; home_url' from identity.php and
  *   core's WordPress/x; home_url) with a clean non-URL Sagnis User-Agent on *.wordpress.org.
  * - Removes wp_install and wp_blog headers case-insensitively.
- * - Minimizes plugin/theme update-check bodies and translation API locale metadata.
+ * - Minimizes plugin/theme update-check bodies to wp.org items Version-only, and translation API locale metadata.
  *
  * @param array  $parsed_args HTTP request arguments.
  * @param string $url         Request URL.

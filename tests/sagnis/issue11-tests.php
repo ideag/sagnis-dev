@@ -488,7 +488,12 @@ function __test_send_core_plugin_update_check() {
 			'Network'     => false,
 			'RequiresWP'  => '5.8',
 			'RequiresPHP' => '7.2',
-			'UpdateURI'   => 'https://example.org/not-wporg-custom',
+			'UpdateURI'   => '',
+		),
+		'external-plugin/external.php' => array(
+			'Name' => 'Commercial Plugin',
+			'Version' => '2.0',
+			'UpdateURI' => 'https://updates.commercial-vendor.example.com/' . home_url( '/' ),
 		),
 		'custom-plugin/plugin.php'  => array(
 			'Name'        => 'Custom Inactive Plugin',
@@ -539,6 +544,11 @@ function __test_send_core_theme_update_check() {
 			'UpdateURI'  => '',
 			'Template'   => '',
 			'Stylesheet' => 'twentytwentyfour',
+		),
+		'external-theme' => array(
+			'Name' => 'Commercial Theme',
+			'Version' => '3.1',
+			'UpdateURI' => 'https://updates.theme-vendor.example.com/',
 		),
 		'my-secret-child'  => array(
 			'Name'       => 'Client Child Theme',
@@ -683,38 +693,40 @@ __test_assert( ! is_wp_error( $plugin_resp ) && count( $GLOBALS['network_spy_log
 $sent_plugin_args = $GLOBALS['network_spy_log'][0]['args'];
 $sent_plugins     = json_decode( $sent_plugin_args['body']['plugins'], true );
 
-__test_assert( array( 'Version' ) === array_keys( $sent_plugins['plugins']['akismet/akismet.php'] ), 'Plugin payload contains Version only (no Name, Author, PluginURI, Description, UpdateURI, etc.).' );
-__test_assert( '5.0' === $sent_plugins['plugins']['akismet/akismet.php']['Version'], 'Installed plugin version preserved.' );
-__test_assert( array( 'akismet/akismet.php' ) === $sent_plugins['active'], 'Active plugin list preserved for active/inactive handling.' );
-__test_assert( isset( $sent_plugins['plugins']['custom-plugin/plugin.php'] ), 'Inactive plugins still included so update-core.php can report their updates.' );
-__test_assert( array( 'en_US' ) === json_decode( $sent_plugin_args['body']['locale'], true ), 'Plugin update-check locale restricted to en_US.' );
-__test_assert( ! isset( $sent_plugin_args['body']['update_stats'] ), 'update_stats stripped from plugin update check by default.' );
+__test_assert( array( 'plugins' ) === array_keys( $sent_plugin_args['body'] ), 'Plugin update-check HTTP body contains ONLY the plugins field (no locale, translations, all, active, or update_stats).' );
+__test_assert( array( 'plugins' ) === array_keys( $sent_plugins ), 'Plugin JSON map contains ONLY plugins key (no active list sent).' );
+__test_assert( array( 'Version' ) === array_keys( $sent_plugins['plugins']['akismet/akismet.php'] ), 'Plugin entry contains Version only.' );
+__test_assert( '5.0' === $sent_plugins['plugins']['akismet/akismet.php']['Version'], 'Installed wp.org plugin version preserved.' );
+__test_assert( isset( $sent_plugins['plugins']['custom-plugin/plugin.php'] ), 'Plugin without Update URI (assumed wp.org) is included so inactive updates work.' );
+__test_assert( ! isset( $sent_plugins['plugins']['external-plugin/external.php'] ), 'Plugin with non-WordPress.org Update URI is NOT reported to WordPress.org.' );
 $ser_plugin_body = wp_json_encode( $sent_plugin_args['body'] );
-__test_assert( ! str_contains( $ser_plugin_body, 'Internal description' ) && ! str_contains( $ser_plugin_body, 'internal-corp.example.test' ) && ! str_contains( $ser_plugin_body, 'PO-Revision-Date' ) && ! str_contains( $ser_plugin_body, 'de_DE' ), 'No descriptions, author URLs, non-en_US locales, or PO metadata leak in plugin update body.' );
+__test_assert( ! str_contains( $ser_plugin_body, 'commercial-vendor.example.com' ) && ! str_contains( $ser_plugin_body, 'example.org' ) && ! str_contains( $ser_plugin_body, 'Internal description' ) && ! str_contains( $ser_plugin_body, 'internal-corp.example.test' ) && ! str_contains( $ser_plugin_body, 'PO-Revision-Date' ) && ! str_contains( $ser_plugin_body, 'de_DE' ) && ! str_contains( $ser_plugin_body, 'update_stats' ), 'No non-wp.org URLs, private metadata, translations, or stats leak in plugin update body.' );
 
-// Explicit opt-in filter restores update_stats when a site owner opts in.
-add_filter( 'sagnis_allow_plugin_theme_update_stats', '__return_true_stub', 10, 2 );
-function __return_true_stub() {
-	return true;
-}
-$reset_logs();
-__test_send_core_plugin_update_check();
-__test_assert( isset( $GLOBALS['network_spy_log'][0]['args']['body']['update_stats'] ), 'update_stats sent only after explicit filter opt-in.' );
-
-$theme_body_no_stats_check = function () {
-	$args = sagnis_minimize_theme_update_body( array( 'themes' => '{}', 'update_stats' => '{"a":1}' ) );
-	return isset( $args['update_stats'] );
+// Per-plugin filter can exclude additional plugins from wp.org reporting.
+$excl_cb = function ( $include, $file ) {
+	return 'akismet/akismet.php' === $file ? false : $include;
 };
-__test_assert( ! $theme_body_no_stats_check() || has_filter( 'sagnis_allow_plugin_theme_update_stats', '__return_true_stub' ), 'Opt-in honored consistently.' );
+add_filter( 'sagnis_plugin_updates_from_wporg', $excl_cb, 10, 2 );
+$body_filtered = sagnis_minimize_plugin_update_body( array( 'plugins' => json_encode( array( 'plugins' => array( 'akismet/akismet.php' => array( 'Version' => '5.0', 'UpdateURI' => '' ) ) ) ) ) );
+$decoded_filtered = json_decode( $body_filtered['plugins'], true );
+__test_assert( array() === $decoded_filtered['plugins'], 'sagnis_plugin_updates_from_wporg filter can exclude a plugin.' );
+$GLOBALS['registered_filters'] = array_values( array_filter( $GLOBALS['registered_filters'], static function ( $entry ) use ( $excl_cb ) {
+	return ! ( 'sagnis_plugin_updates_from_wporg' === $entry[0] && $entry[1] === $excl_cb );
+} ) );
+$after_clean = sagnis_minimize_plugin_update_body( array( 'plugins' => '{"plugins":{"akismet/akismet.php":{"Version":"5.0","UpdateURI":""}}}' ) );
+__test_assert( isset( json_decode( $after_clean['plugins'], true )['plugins']['akismet/akismet.php'] ), 'Removing test filter restores plugin inclusion.' );
 
 $reset_logs();
 $theme_resp = __test_send_core_theme_update_check();
 __test_assert( ! is_wp_error( $theme_resp ) && count( $GLOBALS['network_spy_log'] ) === 1, 'Theme update check reached WordPress.org transport.' );
 $sent_theme_args  = $GLOBALS['network_spy_log'][0]['args'];
 $sent_themes      = json_decode( $sent_theme_args['body']['themes'], true );
-__test_assert( array( 'Version' ) === array_keys( $sent_themes['themes']['twentytwentyfour'] ), 'Theme payload contains Version only.' );
-__test_assert( 'twentytwentyfour' === $sent_themes['active'], 'Active theme stylesheet preserved.' );
-__test_assert( array( 'en_US' ) === json_decode( $sent_theme_args['body']['locale'], true ), 'Theme update-check locale restricted to en_US.' );
+__test_assert( array( 'themes' ) === array_keys( $sent_theme_args['body'] ), 'Theme update-check HTTP body contains ONLY the themes field.' );
+__test_assert( array( 'themes' ) === array_keys( $sent_themes ), 'Theme JSON map contains ONLY themes key (no active stylesheet sent).' );
+__test_assert( array( 'Version' ) === array_keys( $sent_themes['themes']['twentytwentyfour'] ), 'Theme entry contains Version only.' );
+__test_assert( isset( $sent_themes['themes']['my-secret-child'] ), 'Theme without non-wp.org Update URI is included.' );
+__test_assert( ! isset( $sent_themes['themes']['external-theme'] ), 'Theme with non-WordPress.org Update URI is NOT reported to WordPress.org.' );
+__test_assert( ! str_contains( wp_json_encode( $sent_theme_args['body'] ), 'theme-vendor.example.com' ), 'Theme update body never leaks commercial update URL.' );
 
 // Locale filters also return en_US only.
 __test_assert( array( 'en_US' ) === apply_filters( 'plugins_update_check_locales', array( 'de_DE', 'fr_FR' ) ), 'plugins_update_check_locales filter returns en_US.' );
