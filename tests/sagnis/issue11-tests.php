@@ -693,7 +693,7 @@ __test_assert( ! is_wp_error( $plugin_resp ) && count( $GLOBALS['network_spy_log
 $sent_plugin_args = $GLOBALS['network_spy_log'][0]['args'];
 $sent_plugins     = json_decode( $sent_plugin_args['body']['plugins'], true );
 
-__test_assert( array( 'plugins' ) === array_keys( $sent_plugin_args['body'] ), 'Plugin update-check HTTP body contains ONLY the plugins field (no locale, translations, all, active, or update_stats).' );
+__test_assert( array( 'plugins', 'all' ) === array_keys( $sent_plugin_args['body'] ) && 'true' === $sent_plugin_args['body']['all'], 'Plugin update-check HTTP body contains plugins field plus response-shape all=true (no locale, translations, active, or update_stats).' );
 __test_assert( array( 'plugins' ) === array_keys( $sent_plugins ), 'Plugin JSON map contains ONLY plugins key (no active list sent).' );
 __test_assert( array( 'Version' ) === array_keys( $sent_plugins['plugins']['akismet/akismet.php'] ), 'Plugin entry contains Version only.' );
 __test_assert( '5.0' === $sent_plugins['plugins']['akismet/akismet.php']['Version'], 'Installed wp.org plugin version preserved.' );
@@ -987,5 +987,30 @@ foreach ( $GLOBALS['network_spy_log'] as $entry ) {
 // Plugin and theme updates still present in simulated cron responses via transport.
 $last_urls = array_column( $GLOBALS['network_spy_log'], 'url' );
 __test_assert( in_array( 'http://api.wordpress.org/plugins/update-check/1.1/', $last_urls, true ) && in_array( 'https://api.wordpress.org/themes/update-check/1.1/', $last_urls, true ), 'Plugin and theme update checks ran over transport during simulated cron.' );
+
+
+// Regression guard: live plugins API omits no_update without all=true; response normalizer and transient guards keep update.php array_walk() safe.
+$raw_missing_no_update = array( 'body' => '{"plugins":[],"translations":[]}', 'response' => array( 'code' => 200 ) );
+$norm = sagnis_normalize_update_check_response( $raw_missing_no_update, array(), 'https://api.wordpress.org/plugins/update-check/1.1/' );
+$nd = json_decode( $norm['body'], true );
+__test_assert( isset( $nd['no_update'] ) && is_array( $nd['no_update'] ) && is_array( $nd['plugins'] ), 'Normalizer adds missing no_update array key to plugins API response.' );
+array_walk( $nd['plugins'], static function ( &$item ) {} );
+array_walk( $nd['no_update'], static function ( &$item ) {} );
+__test_assert( true, 'Core array_walk on normalized plugins response/no_update does not throw TypeError.' );
+
+$raw_theme_missing = array( 'body' => '{"themes":null}', 'response' => array( 'code' => 200 ) );
+$norm_t = sagnis_normalize_update_check_response( $raw_theme_missing, array(), 'https://api.wordpress.org/themes/update-check/1.1/' );
+$ntd = json_decode( $norm_t['body'], true );
+__test_assert( is_array( $ntd['themes'] ) && is_array( $ntd['no_update'] ) && is_array( $ntd['translations'] ), 'Normalizer coerces null/missing theme response keys to arrays.' );
+
+$non_update = array( 'body' => '{"custom":1}' );
+__test_assert( $non_update === sagnis_normalize_update_check_response( $non_update, array(), 'https://api.wordpress.org/plugins/info/1.2/' ), 'Response normalizer ignores non-update-check endpoints.' );
+$non_wporg = array( 'body' => '{"plugins":1}' );
+__test_assert( $non_wporg === sagnis_normalize_update_check_response( $non_wporg, array(), 'https://api.github.com/repos/sagnis/sagnis-dev/releases' ), 'Response normalizer ignores non-WordPress.org hosts.' );
+
+$poisoned = (object) array( 'response' => null, 'no_update' => null, 'last_checked' => 123 );
+$clean_t  = sagnis_sanitize_plugins_update_transient( $poisoned );
+__test_assert( is_array( $clean_t->response ) && is_array( $clean_t->no_update ) && 123 === $clean_t->last_checked, 'Transient guard repairs non-array response/no_update values safely.' );
+__test_assert( false === sagnis_sanitize_plugins_update_transient( false ), 'Transient guard passes false transient through unchanged.' );
 
 echo 'Sagnis issue #11 call-home tests passed (' . $GLOBALS['tests_run'] . " assertions).\n";

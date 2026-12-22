@@ -119,16 +119,19 @@ function sagnis_theme_updates_from_wporg( $stylesheet, $data ) {
 /**
  * Builds the strict minimal plugin update-check POST body.
  *
- * Live API verification confirmed api.wordpress.org/plugins/update-check/1.1/
- * returns updates when sent ONLY the plugins map ({"plugins": {file: {"Version"}}})
- * with no locale, active list, translations, all flag, or update_stats fields.
+ * Sends only the `plugins` map ({file: {"Version"}}) plus the non-identifying
+ * response-shape flag `all=true`. The API omits the `no_update` key when `all` is
+ * not `true`, and core wp_update_plugins() unconditionally assigns
+ * `$response['no_update']` before array_walk() (wp-includes/update.php:505,607),
+ * which fatals on null without this flag. No locale, active list, translations
+ * metadata, or update_stats fields are sent.
  *
  * Only wp.org-sourced plugins are included. Core's local $plugins array is not
  * modified, so custom Update URI handlers in core (update_plugins_{$hostname})
  * still run locally with full plugin headers.
  *
  * @param array $body Original HTTP POST body array (used only as input).
- * @return array Minimal body containing only the plugins field.
+ * @return array Minimal body containing plugins and all fields.
  */
 function sagnis_minimize_plugin_update_body( $body ) {
 	$decoded = json_decode( (string) ( $body['plugins'] ?? '' ), true );
@@ -146,6 +149,7 @@ function sagnis_minimize_plugin_update_body( $body ) {
 
 	return array(
 		'plugins' => wp_json_encode( array( 'plugins' => $plugins ) ),
+		'all'     => wp_json_encode( true ),
 	);
 }
 
@@ -453,8 +457,96 @@ function sagnis_block_core_translations_api_filter( $res, $type, $args ) {
 	return $res;
 }
 
+/**
+ * Normalizes plugin/theme update-check JSON responses to always include array keys.
+ *
+ * Core update.php assigns $response['plugins'] / ['themes'] / ['no_update'] directly
+ * and runs array_walk() on response and no_update without isset checks. Defensive
+ * backstop in case the API omits or changes a key shape despite all=true.
+ *
+ * @param array  $response    HTTP response array.
+ * @param array  $parsed_args Request args.
+ * @param string $url         Request URL.
+ * @return array
+ */
+function sagnis_normalize_update_check_response( $response, $parsed_args = array(), $url = '' ) {
+	unset( $parsed_args );
+
+	if ( ! is_array( $response ) || empty( $response['body'] ) || ! is_string( $response['body'] ) || ! is_string( $url ) ) {
+		return $response;
+	}
+
+	$parts = wp_parse_url( $url );
+	$host  = strtolower( isset( $parts['host'] ) ? (string) $parts['host'] : '' );
+	$path  = isset( $parts['path'] ) ? (string) $parts['path'] : '';
+
+	if ( 'api.wordpress.org' !== $host ) {
+		return $response;
+	}
+
+	if ( str_starts_with( $path, '/plugins/update-check/' ) ) {
+		$key = 'plugins';
+	} elseif ( str_starts_with( $path, '/themes/update-check/' ) ) {
+		$key = 'themes';
+	} else {
+		return $response;
+	}
+
+	$decoded = json_decode( $response['body'], true );
+	if ( ! is_array( $decoded ) || json_last_error() !== JSON_ERROR_NONE ) {
+		return $response;
+	}
+
+	$changed = false;
+	foreach ( array( $key, 'no_update', 'translations' ) as $field ) {
+		if ( ! isset( $decoded[ $field ] ) || ! is_array( $decoded[ $field ] ) ) {
+			$decoded[ $field ] = array();
+			$changed           = true;
+		}
+	}
+
+	if ( $changed ) {
+		$response['body'] = wp_json_encode( $decoded );
+	}
+
+	return $response;
+}
+
+/**
+ * Ensures cached update_plugins transient never exposes non-array response maps.
+ *
+ * @param mixed $value Preemptive site transient value.
+ * @return mixed
+ */
+function sagnis_sanitize_plugins_update_transient( $value ) {
+	if ( is_object( $value ) && ( property_exists( $value, 'response' ) || property_exists( $value, 'no_update' ) ) ) {
+		$value->response     = is_array( $value->response ?? null ) ? $value->response : array();
+		$value->no_update    = is_array( $value->no_update ?? null ) ? $value->no_update : array();
+		$value->translations = is_array( $value->translations ?? null ) ? $value->translations : array();
+	}
+	return $value;
+}
+
+/**
+ * Ensures cached update_themes transient never exposes non-array response maps.
+ *
+ * @param mixed $value Preemptive site transient value.
+ * @return mixed
+ */
+function sagnis_sanitize_themes_update_transient( $value ) {
+	if ( is_object( $value ) && ( property_exists( $value, 'response' ) || property_exists( $value, 'no_update' ) ) ) {
+		$value->response     = is_array( $value->response ?? null ) ? $value->response : array();
+		$value->no_update    = is_array( $value->no_update ?? null ) ? $value->no_update : array();
+		$value->translations = is_array( $value->translations ?? null ) ? $value->translations : array();
+	}
+	return $value;
+}
+
 add_filter( 'http_headers_useragent', 'sagnis_filter_wporg_default_user_agent', 20, 2 );
 add_filter( 'http_request_args', 'sagnis_filter_wporg_http_request_args', 20, 2 );
+add_filter( 'http_response', 'sagnis_normalize_update_check_response', 10, 3 );
+add_filter( 'pre_site_transient_update_plugins', 'sagnis_sanitize_plugins_update_transient' );
+add_filter( 'pre_site_transient_update_themes', 'sagnis_sanitize_themes_update_transient' );
 add_filter( 'pre_http_request', 'sagnis_block_unnecessary_wporg_http_requests', 20, 3 );
 add_filter( 'upgrader_pre_download', 'sagnis_block_core_translation_package_download', 20, 2 );
 add_filter( 'pre_site_transient_php_check_' . md5( PHP_VERSION ), 'sagnis_local_php_version_policy', 10, 2 );
