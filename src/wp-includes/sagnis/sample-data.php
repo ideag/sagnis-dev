@@ -129,7 +129,7 @@ function sagnis_filter_wp_mail_args( $atts ) {
 }
 
 add_filter( 'gettext', 'sagnis_filter_sample_data_gettext', 10, 2 );
-add_filter( 'sagnis_sample_comment_email', 'sagnis_filter_sample_comment_email' );
+add_filter( 'sagnis.sample_comment_email', 'sagnis_filter_sample_comment_email' );
 add_filter( 'wp_installed_email', 'sagnis_filter_installed_email', 20, 5 );
 add_filter( 'site_option_site_name', 'sagnis_filter_empty_network_site_name', 10, 1 );
 add_filter( 'wp_mail', 'sagnis_filter_wp_mail_args', 10, 1 );

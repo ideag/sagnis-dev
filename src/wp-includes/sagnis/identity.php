@@ -163,7 +163,7 @@ function sagnis_resolve_generator_type( $generator, $type ) {
 }
 
 /**
- * Emits the sagnis_the_generator filter at the end of core's generator pipeline.
+ * Emits the sagnis.the_generator filter at the end of core's generator pipeline.
  *
  * Unlike core's the_generator filter (where $type is '' on feed hooks), this hook
  * always supplies the resolved format as $type, with core's raw argument as $core_type.
@@ -176,7 +176,7 @@ function sagnis_emit_generator_filter( $generator, $type ) {
 	$resolved_type = sagnis_resolve_generator_type( $generator, $type );
 	$core_type     = is_string( $type ) ? $type : '';
 
-	return (string) apply_filters( 'sagnis_the_generator', $generator, $resolved_type, $core_type );
+	return (string) apply_filters( 'sagnis.the_generator', $generator, $resolved_type, $core_type );
 }
 
 function sagnis_filter_the_generator( $generator_generator, $type ) {

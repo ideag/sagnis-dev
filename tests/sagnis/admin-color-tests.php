@@ -136,4 +136,10 @@ foreach ( $pairs as list( $fg, $bg, $label ) ) {
 	admin_test_assert( $ratio >= 4.5, sprintf( 'Contrast for %s is >= 4.5 (measured %.2f:1)', $label, $ratio ) );
 }
 
+add_filter( 'sagnis.default_admin_color_scheme', static function () {
+	return 'modern';
+} );
+admin_test_assert( 'modern' === sagnis_default_admin_color_scheme(), 'sagnis.default_admin_color_scheme filter overrides default scheme (function name unchanged).' );
+$GLOBALS['admin_hooks']['sagnis.default_admin_color_scheme'] = array();
+
 echo "Sagnis admin color scheme tests passed ({$GLOBALS['admin_tests_run']} assertions).\n";

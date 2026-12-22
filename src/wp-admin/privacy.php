@@ -14,7 +14,7 @@ $title = __( 'Privacy' );
 
 require_once ABSPATH . 'wp-admin/admin-header.php';
 ?>
-<?php if ( ! apply_filters( 'sagnis_replace_about_privacy_body', false ) ) : // Sagnis: allow distribution info page content. ?>
+<?php if ( ! apply_filters( 'sagnis.replace_about_privacy_body', false ) ) : // Sagnis: allow distribution info page content. ?>
 <div class="wrap about__container">
 
 	<div class="about__header">
@@ -68,6 +68,6 @@ require_once ABSPATH . 'wp-admin/admin-header.php';
 
 </div>
 <?php else : ?>
-	<?php do_action( 'sagnis_render_about_privacy_body' ); ?>
+	<?php do_action( 'sagnis.render_about_privacy_body' ); ?>
 <?php endif; ?>
 <?php require_once ABSPATH . 'wp-admin/admin-footer.php'; ?>

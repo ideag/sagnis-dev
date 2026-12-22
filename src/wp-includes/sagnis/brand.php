@@ -21,7 +21,7 @@ if ( ! defined( 'SAGNIS_VERSION' ) ) {
  * @return string
  */
 function sagnis_version() {
-	return (string) apply_filters( 'sagnis_version', SAGNIS_VERSION );
+	return (string) apply_filters( 'sagnis.version', SAGNIS_VERSION );
 }
 
 /**
@@ -44,7 +44,7 @@ function sagnis_wordpress_compatibility_version() {
  * @return string
  */
 function sagnis_home_url() {
-	return (string) apply_filters( 'sagnis_home_url', 'https://sagnis.org' );
+	return (string) apply_filters( 'sagnis.home_url', 'https://sagnis.org' );
 }
 
 /**

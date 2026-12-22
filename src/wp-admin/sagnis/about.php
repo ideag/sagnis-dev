@@ -135,5 +135,5 @@ function sagnis_render_about_body() {
 	<?php
 }
 
-add_filter( 'sagnis_replace_about_body', 'sagnis_should_replace_about_body' );
-add_action( 'sagnis_render_about_body', 'sagnis_render_about_body' );
+add_filter( 'sagnis.replace_about_body', 'sagnis_should_replace_about_body' );
+add_action( 'sagnis.render_about_body', 'sagnis_render_about_body' );

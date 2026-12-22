@@ -163,7 +163,7 @@ require ABSPATH . 'wp-includes/sagnis/bootstrap.php';
 $registered_tags = array_column( $GLOBALS['registered_filters'], 0 );
 
 // 1. Hook registration and argument contracts.
-foreach ( array( 'gettext', 'sagnis_sample_comment_email', 'wp_installed_email', 'site_option_site_name', 'wp_mail', 'wp_mail_from_name' ) as $hook ) {
+foreach ( array( 'gettext', 'sagnis.sample_comment_email', 'wp_installed_email', 'site_option_site_name', 'wp_mail', 'wp_mail_from_name' ) as $hook ) {
 	__test_assert( in_array( $hook, $registered_tags, true ), "Hook {$hook} is registered." );
 }
 __test_assert( array() === array_intersect( array( 'wp_insert_post', 'save_post', 'wp_update_comment', 'edit_comment', 'after_db_upgrade', 'wp_upgrade' ), $registered_tags ), 'Sample data filters do not hook post/comment mutation or upgrade routines.' );
@@ -182,7 +182,7 @@ __test_assert( 'Welcome to Sagnis. This is your first post. Edit or delete it, t
 $commenter = __( 'A WordPress Commenter' );
 __test_assert( 'A Sagnis Commenter' === $commenter, 'Default comment author rebranded via __().' );
 
-$comment_email = apply_filters( 'sagnis_sample_comment_email', 'wapuu@wordpress.example' );
+$comment_email = apply_filters( 'sagnis.sample_comment_email', 'wapuu@wordpress.example' );
 __test_assert( 'commenter@sagnis.dev' === $comment_email && ! str_contains( $comment_email, 'wordpress' ), 'Sample comment email uses commenter@sagnis.dev.' );
 
 $comment_url = esc_url( __( 'https://wordpress.org/' ) );
