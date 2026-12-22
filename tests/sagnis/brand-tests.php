@@ -1,0 +1,457 @@
+<?php
+/**
+ * Standalone unit tests for Sagnis branding and core-update hooks.
+ *
+ * Run with: php tests/sagnis/brand-tests.php
+ */
+
+define( 'ABSPATH', dirname( __DIR__, 2 ) . '/src/' );
+
+$GLOBALS['wp_version'] = '7.2';
+$GLOBALS['tests_run']  = 0;
+
+function __test_assert( $condition, $message ) {
+	if ( ! $condition ) {
+		fwrite( STDERR, "Assertion failed: {$message}\n" );
+		exit( 1 );
+	}
+	++$GLOBALS['tests_run'];
+}
+
+function add_filter( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
+	$GLOBALS['registered_filters'][] = array( $tag, $callback, $priority, $accepted_args );
+	return true;
+}
+
+function add_action( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
+	return add_filter( $tag, $callback, $priority, $accepted_args );
+}
+
+function apply_filters( $tag, $value, ...$args ) {
+	$matching = array();
+	foreach ( $GLOBALS['registered_filters'] ?? array() as $entry ) {
+		if ( $entry[0] === $tag ) {
+			$matching[] = $entry;
+		}
+	}
+	// Stable sort by priority.
+	for ( $i = 1; $i < count( $matching ); $i++ ) {
+		$cur = $matching[ $i ];
+		$j   = $i - 1;
+		while ( $j >= 0 && $matching[ $j ][2] > $cur[2] ) {
+			$matching[ $j + 1 ] = $matching[ $j ];
+			--$j;
+		}
+		$matching[ $j + 1 ] = $cur;
+	}
+
+	foreach ( $matching as $entry ) {
+		$accepted   = isset( $entry[3] ) ? $entry[3] : 1;
+		$call_args  = array_merge( array( $value ), array_slice( $args, 0, max( 0, $accepted - 1 ) ) );
+		$value      = call_user_func_array( $entry[1], $call_args );
+	}
+	return $value;
+}
+
+function apply_filters_direct( $tag, $value ) {
+	return apply_filters( $tag, $value );
+}
+
+function remove_meta_box( $id, $screen, $context ) {
+	$GLOBALS['removed_meta_boxes'][] = array( $id, $screen, $context );
+}
+
+function remove_action( $tag, $callback ) {
+	$GLOBALS['removed_actions'][] = array( $tag, $callback );
+	return true;
+}
+
+function wp_enqueue_style( $handle, $src, $deps = array(), $version = null ) {
+	$GLOBALS['enqueued_styles'][ $handle ] = compact( 'src', 'deps', 'version' );
+}
+
+function admin_url( $path = '' ) {
+	return 'https://example.test/wp-admin/' . ltrim( $path, '/' );
+}
+
+function includes_url( $path = '' ) {
+	return 'https://example.test/wp-includes/' . ltrim( $path, '/' );
+}
+
+function __( $text, $domain = 'default' ) {
+	unset( $domain );
+	return $text;
+}
+
+function esc_html__( $text, $domain = 'default' ) {
+	return htmlspecialchars( __( $text, $domain ), ENT_QUOTES );
+}
+
+function esc_html( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
+}
+
+function esc_html_e( $text ) {
+	echo esc_html( $text );
+}
+
+function esc_url( $url ) {
+	return htmlspecialchars( (string) $url, ENT_QUOTES );
+}
+
+function esc_attr( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
+}
+
+function esc_attr_e( $text ) {
+	echo esc_attr( $text );
+}
+
+function self_admin_url( $path = '' ) {
+	return admin_url( $path );
+}
+
+function is_admin() {
+	return true;
+}
+
+function wp_login_url() {
+	return 'https://example.test/wp-login.php';
+}
+
+function update_site_option( $option, $value ) {
+	$GLOBALS['site_options'][ $option ] = $value;
+	return true;
+}
+
+function wp_add_inline_script( $handle, $data, $position = 'after' ) {
+	$GLOBALS['inline_scripts'][] = compact( 'handle', 'data', 'position' );
+}
+
+function wp_json_encode( $value ) {
+	return json_encode( $value, JSON_UNESCAPED_UNICODE );
+}
+
+function current_user_can( $capability ) {
+	return 'update_core' === $capability;
+}
+
+function wp_parse_url( $url ) {
+	return parse_url( $url );
+}
+
+function wp_kses_post( $text ) {
+	return $text;
+}
+
+function wp_next_scheduled( $hook ) {
+	return $hook ? 1234567890 : false;
+}
+
+function wp_clear_scheduled_hook( $hook ) {
+	$GLOBALS['cleared_hooks'][] = $hook;
+}
+
+function wp_get_wp_version() {
+	global $wp_version;
+	return $wp_version;
+}
+
+class WP_Error {
+	private $code;
+	private $message;
+
+	public function __construct( $code, $message ) {
+		$this->code    = $code;
+		$this->message = $message;
+	}
+
+	public function get_error_code() {
+		return $this->code;
+	}
+}
+
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
+}
+
+class Fake_Admin_Bar {
+	private $nodes = array();
+
+	public function seed() {
+		$this->nodes = array(
+			'wp-logo'         => (object) array(
+				'id'    => 'wp-logo',
+				'title' => 'WordPress',
+				'href'  => '/wp-admin/about.php',
+				'meta'  => array( 'menu_title' => 'About WordPress' ),
+			),
+			'about'           => (object) array( 'id' => 'about', 'title' => 'About WordPress' ),
+			'documentation'   => (object) array( 'id' => 'documentation', 'title' => 'Documentation', 'href' => 'https://wordpress.org/documentation/' ),
+			'support-forums'  => (object) array( 'id' => 'support-forums', 'title' => 'Support', 'href' => 'https://wordpress.org/support/forums/' ),
+		);
+	}
+
+	public function get_node( $id ) {
+		return $this->nodes[ $id ] ?? null;
+	}
+
+	public function add_node( $args ) {
+		$existing             = $this->nodes[ $args['id'] ] ?? (object) array();
+		$this->nodes[ $args['id'] ] = (object) array_merge( (array) $existing, $args );
+	}
+}
+
+require ABSPATH . 'wp-includes/sagnis/bootstrap.php';
+
+// Version identity remains separate from $wp_version.
+__test_assert( sagnis_version() === '1.0.0-beta.1', 'Sagnis version matches beta release version.' );
+__test_assert( $GLOBALS['wp_version'] === '7.2', 'WordPress version global is not modified.' );
+__test_assert( sagnis_wordpress_compatibility_version() === '7.2', 'Compatibility version is read separately.' );
+__test_assert( sagnis_asset_url( '../escape.svg' ) === includes_url( 'sagnis/assets/escape.svg' ), 'Asset helper prevents directory traversal.' );
+
+// Browser titles and footer labels.
+__test_assert( str_ends_with( sagnis_filter_login_title( 'Log In ‹ Test — WordPress' ), 'Sagnis' ), 'Login title ends with Sagnis.' );
+__test_assert( str_ends_with( sagnis_filter_admin_title( 'Dashboard ‹ Test — WordPress' ), 'Sagnis' ), 'Admin title ends with Sagnis.' );
+__test_assert( ! str_contains( sagnis_filter_update_footer( 'Version 7.2' ), 'Version 7.2' ), 'Footer replaces core-only version label.' );
+__test_assert( str_contains( sagnis_filter_update_footer( '' ), '1.0.0-beta.1' ), 'Footer displays the Sagnis beta version.' );
+
+// Core update policy blocks WordPress core only.
+$pre = sagnis_block_core_version_http_requests( false, array(), 'https://api.wordpress.org/core/version-check/1.7/?version=7.2' );
+__test_assert( is_wp_error( $pre ) && 'sagnis_core_updates_disabled' === $pre->get_error_code(), 'Core version-check HTTP request is blocked.' );
+
+$plugin_pre = sagnis_block_core_version_http_requests( false, array(), 'https://api.wordpress.org/plugins/update-check/1.1/' );
+__test_assert( false === $plugin_pre, 'Plugin update-check HTTP requests are untouched.' );
+
+$theme_pre = sagnis_block_core_version_http_requests( false, array(), 'https://api.wordpress.org/themes/update-check/1.1/' );
+__test_assert( false === $theme_pre, 'Theme update-check HTTP requests are untouched.' );
+
+$offers = sagnis_pre_site_transient_update_core( false );
+__test_assert( isset( $offers->updates ) && array() === $offers->updates, 'Core update transient exposes no upstream offers.' );
+
+$core_pkg = sagnis_block_upstream_core_packages( false, 'https://downloads.wordpress.org/release/wordpress-7.2.1.zip', null, array() );
+__test_assert( is_wp_error( $core_pkg ), 'Upstream WordPress core archive download is blocked.' );
+
+$plugin_pkg = sagnis_block_upstream_core_packages( false, 'https://downloads.wordpress.org/plugin/akismet.5.0.zip', null, array() );
+__test_assert( false === $plugin_pkg, 'Plugin package downloads remain enabled.' );
+
+$theme_pkg = sagnis_block_upstream_core_packages( false, 'https://downloads.wordpress.org/theme/twentynineteen.3.0.zip', null, array() );
+__test_assert( false === $theme_pkg, 'Theme package downloads remain enabled.' );
+
+__test_assert( false === sagnis_disable_core_auto_update( true ), 'Core auto-update filter returns false.' );
+__test_assert( 'disabled' === sagnis_default_disabled_auto_update_option( 'enabled' ), 'Default core auto-update option value is disabled.' );
+
+sagnis_disable_auto_updates_by_default_on_install();
+__test_assert( 'disabled' === $GLOBALS['site_options']['auto_update_core_minor'], 'New installs store auto_update_core_minor as disabled.' );
+__test_assert( 'disabled' === $GLOBALS['site_options']['auto_update_core_major'], 'New installs store auto_update_core_major as disabled.' );
+__test_assert( array() === $GLOBALS['site_options']['auto_update_plugins'] && array() === $GLOBALS['site_options']['auto_update_themes'], 'New installs start with empty plugin/theme auto-update opt-in lists.' );
+
+// Admin bar preserves node IDs while updating identity.
+$bar = new Fake_Admin_Bar();
+$bar->seed();
+sagnis_filter_admin_bar_menu( $bar );
+
+__test_assert( is_object( $bar->get_node( 'wp-logo' ) ), 'Admin bar wp-logo node ID is preserved.' );
+__test_assert( false !== strpos( $bar->get_node( 'wp-logo' )->title, 'About Sagnis' ), 'Admin bar logo label is Sagnis.' );
+__test_assert( str_contains( $bar->get_node( 'documentation' )->href, 'SAGNIS.md' ), 'Admin bar documentation points to Sagnis docs.' );
+
+// Installer identity uses scoped gettext and style_loader_tag hooks, not template patches.
+$GLOBALS['pagenow'] = 'install.php';
+__test_assert( sagnis_filter_installer_gettext( 'WordPress &rsaquo; Installation', 'WordPress &rsaquo; Installation' ) === 'Sagnis &rsaquo; Installation', 'Installer _e() title is translated to Sagnis.' );
+__test_assert( sagnis_filter_installer_gettext( 'WordPress', 'WordPress' ) === 'Sagnis', 'Installer #logo _e() text becomes Sagnis.' );
+__test_assert( sagnis_filter_installer_gettext( 'Install WordPress', 'Install WordPress' ) === 'Install Sagnis', 'Installer submit button becomes Install Sagnis.' );
+__test_assert( ! str_contains( sagnis_filter_installer_gettext( 'Welcome to the famous five-minute WordPress installation process!', 'Welcome to the famous five-minute WordPress installation process! Just fill in the information below and you&#8217;ll be on your way to using the most extendable and powerful personal publishing platform in the world.' ), 'WordPress' ), 'Installer welcome copy no longer mentions WordPress.' );
+__test_assert( sagnis_filter_installer_gettext( 'WordPress has been installed. Thank you, and enjoy!', 'WordPress has been installed. Thank you, and enjoy!' ) === 'Sagnis has been installed. Thank you, and enjoy!', 'Installer success message mentions Sagnis.' );
+__test_assert( false === sagnis_filter_installer_file_mod_allowed( true, 'can_install_language_pack' ), 'Language-pack installation step is skipped on installer step 0.' );
+__test_assert( true === sagnis_filter_installer_file_mod_allowed( true, 'plugin' ), 'Plugin file modification checks are not affected by installer language filter.' );
+__test_assert( sagnis_filter_installer_gettext( 'Custom plugin WordPress text', 'Custom plugin WordPress text' ) === 'Custom plugin WordPress text', 'Installer gettext does not touch unrelated strings.' );
+
+$tag = '<link rel="stylesheet" id="install-css" href="./install.css" />' . "\n";
+$filtered_tag = sagnis_filter_installer_style_loader_tag( $tag, 'install' );
+__test_assert( str_starts_with( $filtered_tag, $tag ), 'Installer style_loader_tag keeps core install.css first.' );
+__test_assert( str_contains( $filtered_tag, 'sagnis/assets/installer.css' ), 'Installer style_loader_tag appends Sagnis installer CSS.' );
+
+$other_handle_tag = sagnis_filter_installer_style_loader_tag( $tag, 'buttons' );
+__test_assert( $tag === $other_handle_tag, 'style_loader_tag leaves non-install handles untouched.' );
+
+$GLOBALS['pagenow'] = 'index.php';
+__test_assert( sagnis_filter_installer_gettext( 'WordPress', 'WordPress' ) === 'WordPress', 'Installer gettext is inactive on non-installer screens.' );
+__test_assert( $tag === sagnis_filter_installer_style_loader_tag( $tag, 'install' ), 'Installer stylesheet is inactive outside installer screens.' );
+$GLOBALS['pagenow'] = '';
+
+// Admin hooks are registered and welcome panel replacement is deferred until admin_init.
+$welcome_hooks = array_filter(
+	$GLOBALS['registered_filters'],
+	static fn( $entry ) => 'admin_init' === $entry[0] && 'sagnis_replace_welcome_panel_hook' === $entry[1]
+);
+__test_assert( count( $welcome_hooks ) === 1, 'Welcome panel replacement is registered on admin_init.' );
+
+sagnis_hide_wordpress_news_widget();
+__test_assert( in_array( array( 'dashboard_primary', 'dashboard', 'side' ), $GLOBALS['removed_meta_boxes'] ?? array(), true ), 'WordPress Events and News dashboard widget is removed.' );
+
+__test_assert( true === sagnis_replace_about_page( false ), 'About page replacement filter enables Sagnis About content.' );
+ob_start();
+sagnis_render_about_page();
+$about_html = ob_get_clean();
+__test_assert( str_contains( $about_html, 'About Sagnis' ), 'About page includes Sagnis heading.' );
+__test_assert( str_contains( $about_html, '1.0.0-beta.1' ), 'About page shows Sagnis beta version.' );
+__test_assert( str_contains( $about_html, 'https://sagnis.org' ), 'About page links to sagnis.org.' );
+__test_assert( str_contains( $about_html, 'https://wordpress.org/' ), 'About page keeps factual WordPress attribution.' );
+__test_assert( ! str_contains( $about_html, 's.w.org/images/core' ), 'Sagnis About page does not load upstream feature images.' );
+
+$admin_css = file_get_contents( __DIR__ . '/../../src/wp-admin/sagnis/assets/admin.css' );
+__test_assert( str_contains( $admin_css, '.about-php .sagnis-about .about__header .about__header-title h1' ), 'Sagnis About CSS targets the h1 color override with sufficient specificity.' );
+__test_assert( (bool) preg_match( '/\.about-php \.sagnis-about \.about__header \.about__header-title h1\s*\{\s*color:\s*#FFFFFF/s', $admin_css ), 'Sagnis About h1 is explicitly white on the dark green banner.' );
+__test_assert( str_contains( $admin_css, '.about-php .sagnis-about .button:not(.button-primary)' ), 'Sagnis About outline buttons are styled with Sagnis green instead of blue.' );
+
+// Sample content and installation email identity.
+__test_assert( 'Welcome to Sagnis. This is your first post. Edit or delete it, then start writing!' === sagnis_filter_sample_data_gettext( '', 'Welcome to WordPress. This is your first post. Edit or delete it, then start writing!' ), 'Hello World starter post body mentions Sagnis.' );
+__test_assert( 'A Sagnis Commenter' === sagnis_filter_sample_data_gettext( '', 'A WordPress Commenter' ), 'Default sample commenter is a Sagnis commenter.' );
+__test_assert( ! str_contains( sagnis_filter_sample_data_gettext( '', 'As a new WordPress user, you should go to <a href="%s">your dashboard</a> to delete this page and create new pages for your content. Have fun!' ), 'WordPress' ), 'Sample Page guidance no longer mentions WordPress.' );
+__test_assert( 'commenter@sagnis.dev' === sagnis_filter_sample_comment_email( 'wapuu@wordpress.example' ), 'Sample comment email uses sagnis.dev domain.' );
+
+$GLOBALS['pagenow'] = 'index.php';
+__test_assert( 'https://wordpress.org/' === sagnis_filter_sample_data_gettext( 'https://wordpress.org/', 'https://wordpress.org/' ), 'WordPress.org URL is unchanged outside installation.' );
+$GLOBALS['pagenow'] = 'install.php';
+__test_assert( 'https://sagnis.dev/' === sagnis_filter_sample_data_gettext( 'https://wordpress.org/', 'https://wordpress.org/' ), 'Sample comment URL uses sagnis.dev during installation.' );
+$GLOBALS['pagenow'] = '';
+
+$fake_user = (object) array( 'user_login' => 'admin' );
+$email     = sagnis_filter_installed_email( array( 'subject' => 'New WordPress Site', 'message' => '' ), $fake_user, 'My Site', 'https://example.test', 'pass' );
+__test_assert( 'New Sagnis Site' === $email['subject'], 'Installation email subject is New Sagnis Site.' );
+__test_assert( ! str_contains( $email['message'], 'WordPress' ) && str_contains( $email['message'], '--The Sagnis Team' ), 'Installation email body is signed by The Sagnis Team.' );
+__test_assert( 'Sagnis' === sagnis_filter_mail_from_name( 'WordPress' ), 'Outgoing mail From display name is Sagnis.' );
+
+// Editor welcome guide i18n filter injection.
+sagnis_enqueue_block_editor_branding();
+$last_inline = end( $GLOBALS['inline_scripts'] );
+__test_assert( 'wp-i18n' === $last_inline['handle'] && 'before' === $last_inline['position'], 'Editor i18n filter attaches before wp-i18n.' );
+__test_assert( str_contains( $last_inline['data'], 'In the Sagnis editor' ) && str_contains( $last_inline['data'], 'i18n.gettext' ), 'Editor i18n script maps welcome guide text to Sagnis.' );
+__test_assert( str_contains( $last_inline['data'], 'SAGNIS.md' ), 'Editor i18n script points guide docs link to Sagnis documentation.' );
+
+// Profile help text and documentation links.
+$GLOBALS['pagenow'] = 'profile.php';
+$shortcut_html = sagnis_filter_profile_gettext( '', '<a href="https://wordpress.org/documentation/article/keyboard-shortcuts-classic-editor/#keyboard-shortcuts-for-comments">Documentation on Keyboard Shortcuts</a>' );
+__test_assert( ! str_contains( $shortcut_html, 'wordpress.org' ) && str_contains( $shortcut_html, 'Sagnis Documentation' ), 'Profile keyboard shortcuts doc link points to Sagnis docs.' );
+$forum_html = sagnis_filter_profile_gettext( '', '<a href="https://wordpress.org/support/forums/">Support forums</a>' );
+__test_assert( str_contains( $forum_html, 'github.com/sagnis/sagnis-dev/issues' ), 'Profile support link points to Sagnis issues.' );
+__test_assert( ! str_contains( sagnis_filter_profile_gettext( '', 'Your profile contains information about you (your &#8220;account&#8221;) as well as some personal options related to using WordPress.' ), 'WordPress' ), 'Profile help intro mentions Sagnis.' );
+$env_msg = sprintf(
+	sagnis_filter_profile_gettext(
+		'',
+		'If this is a local website, you can <a href="%1$s">set the environment type</a> as %2$s to enable application passwords.'
+	),
+	'https://developer.wordpress.org/apis/wp-config-php/#wp-environment-type',
+	'<code>local</code>'
+);
+__test_assert( ! str_contains( $env_msg, '<a ' ) && ! str_contains( $env_msg, 'wordpress.org' ) && str_contains( $env_msg, 'WP_ENVIRONMENT_TYPE' ) && str_contains( $env_msg, '<code>local</code>' ), 'Profile environment-type guidance has no documentation link and names the constant.' );
+$GLOBALS['pagenow'] = 'index.php';
+__test_assert( false !== strpos( sagnis_filter_profile_gettext( '<a href="https://wordpress.org/support/forums/">Support forums</a>', '<a href="https://wordpress.org/support/forums/">Support forums</a>' ), 'wordpress.org' ), 'Profile links are not changed on non-profile screens.' );
+
+// General Settings labels.
+$GLOBALS['pagenow'] = 'options-general.php';
+__test_assert( 'Sagnis Address (URL)' === sagnis_filter_settings_gettext( 'WordPress Address (URL)', 'WordPress Address (URL)' ), 'Settings General label says Sagnis Address (URL).' );
+__test_assert( 'Just another Sagnis site' === sagnis_filter_settings_gettext( 'Just another WordPress site', 'Just another WordPress site' ), 'Sample tagline placeholder says Sagnis.' );
+__test_assert( sagnis_docs_url() === sagnis_filter_settings_gettext( '', 'https://developer.wordpress.org/advanced-administration/server/wordpress-in-directory/' ), 'Subdirectory docs link points to Sagnis docs.' );
+$date_doc = sagnis_filter_settings_gettext( '', '<a href="https://wordpress.org/documentation/article/customize-date-and-time-format/">Documentation on date and time formatting</a>.' );
+__test_assert( ! str_contains( $date_doc, 'wordpress.org' ) && str_contains( $date_doc, 'SAGNIS.md' ), 'Date/time format doc link points to Sagnis docs.' );
+$GLOBALS['pagenow'] = 'index.php';
+__test_assert( 'WordPress Address (URL)' === sagnis_filter_settings_gettext( 'WordPress Address (URL)', 'WordPress Address (URL)' ), 'Settings label replacement is scoped to Settings screens.' );
+
+$doc_urls = array(
+	'options-permalink.php' => 'https://wordpress.org/documentation/article/customize-permalinks/',
+	'options-reading.php' => 'https://developer.wordpress.org/advanced-administration/wordpress/feeds/',
+	'options-writing.php' => 'https://developer.wordpress.org/advanced-administration/wordpress/update-services/',
+);
+foreach ( $doc_urls as $screen => $url ) {
+	$GLOBALS['pagenow'] = $screen;
+	__test_assert( sagnis_docs_url() === sagnis_filter_settings_gettext( $url, $url ), "Docs URL on {$screen} points to Sagnis docs." );
+}
+foreach ( array( 'options-writing.php', 'options-reading.php', 'options-discussion.php', 'options-media.php', 'options-permalink.php', 'options-privacy.php' ) as $screen ) {
+	$GLOBALS['pagenow'] = $screen;
+	$support_link = sagnis_filter_settings_gettext( '', '<a href="https://wordpress.org/support/forums/">Support forums</a>' );
+	__test_assert( ! str_contains( $support_link, 'wordpress.org' ) && str_contains( $support_link, 'github.com/sagnis/sagnis-dev/issues' ), "Support link on {$screen} points to Sagnis issues." );
+}
+$GLOBALS['pagenow'] = 'options-permalink.php';
+__test_assert( str_starts_with( sagnis_filter_settings_gettext( '', 'WordPress offers you the ability to create a custom URL structure for your permalinks and archives. Custom URL structures can improve the aesthetics, usability, and forward-compatibility of your links. A <a href="%s">number of tags are available</a>, and here are some examples to get you started.' ), 'Sagnis offers' ), 'Permalinks intro mentions Sagnis.' );
+$GLOBALS['pagenow'] = 'options-discussion.php';
+__test_assert( 'keep-me' === sagnis_filter_settings_gettext( 'keep-me', 'When a comment contains any of these words in its content, author name, URL, email, IP address, or browser&#8217;s user agent string, it will be held in the <a href="edit-comments.php?comment_status=moderated">moderation queue</a>. One word or IP address per line. It will match inside words, so &#8220;press&#8221; will match &#8220;WordPress&#8221;.' ), 'Discussion moderation example left unchanged (intentional factual string-matching example).' );
+
+// Simulate WordPress __() -> apply_filters('gettext') to catch recursion inside gettext callbacks.
+$simulate_wp_gettext = static function ( $text ) use ( &$simulate_wp_gettext ) {
+	static $depth = 0;
+	if ( $depth > 20 ) {
+		fwrite( STDERR, "Infinite gettext recursion detected for string: {$text}\n" );
+		exit( 1 );
+	}
+	++$depth;
+	$translation = $text;
+	foreach ( $GLOBALS['registered_filters'] as $entry ) {
+		if ( 'gettext' === $entry[0] ) {
+			$translation = call_user_func( $entry[1], $translation, $text );
+		}
+	}
+	--$depth;
+	return $translation;
+};
+
+$GLOBALS['pagenow'] = 'update-core.php';
+__test_assert( 'Sagnis Updates' === sagnis_filter_updates_screen_gettext( 'WordPress Updates', 'WordPress Updates' ), 'Updates screen heading is Sagnis Updates.' );
+$current_line = sprintf( sagnis_filter_updates_screen_gettext( '', 'Current version: %s' ), '7.2' );
+__test_assert( 'Current Sagnis version: 1.0.0-beta.1 (WordPress compatibility 7.2)' === $current_line, 'Updates current version line reports Sagnis version and WordPress compatibility.' );
+__test_assert( str_contains( sagnis_filter_updates_screen_gettext( '', 'This site will not receive automatic updates for new versions of WordPress.' ), 'Sagnis core' ), 'Auto-update status text names Sagnis core manual updates.' );
+
+foreach ( array( 'options-general.php', 'options-media.php', 'options-writing.php', 'profile.php', 'install.php', 'update-core.php' ) as $screen ) {
+	$GLOBALS['pagenow'] = $screen;
+	$out = $simulate_wp_gettext( 'WordPress Address (URL)' );
+	__test_assert( is_string( $out ) && '' !== $out, "Simulated __() completes without recursion on {$screen}." );
+	$plain = $simulate_wp_gettext( 'A completely unrelated random UI string 12345' );
+	__test_assert( 'A completely unrelated random UI string 12345' === $plain, "Unrelated string passes through unchanged on {$screen}." );
+}
+$GLOBALS['pagenow'] = '';
+__test_assert( 'Sagnis Address (URL)' === $simulate_wp_gettext( 'WordPress Address (URL)' ) ? false : true, 'Simulation uses active pagenow scope.' );
+
+// Privacy Policy Guide section registered at priority 2 (right after core's priority 1).
+$privacy_hooks = array_values( array_filter( $GLOBALS['registered_filters'], static fn( $e ) => 'admin_init' === $e[0] && 'sagnis_add_privacy_policy_section' === $e[1] ) );
+__test_assert( count( $privacy_hooks ) === 1 && 2 === $privacy_hooks[0][2], 'Sagnis privacy policy section registered on admin_init priority 2 (after WordPress section).' );
+$privacy_text = sagnis_privacy_policy_text();
+__test_assert( str_contains( $privacy_text, 'Sagnis distribution services' ) && str_contains( $privacy_text, 'api.wordpress.org' ) && str_contains( $privacy_text, 'GitHub' ), 'Sagnis privacy text explains core vs plugin/theme updates and GitHub downloads.' );
+__test_assert( str_contains( $privacy_text, 'gravatar.com' ) && str_contains( $privacy_text, 'sagnis.org' ), 'Sagnis privacy text covers Gravatar and Sagnis links accurately.' );
+
+$debug_info = sagnis_filter_debug_information( array( 'wp-core' => array( 'fields' => array( 'version' => array( 'label' => 'Version', 'value' => '7.2', 'debug' => '7.2' ) ) ) ) );
+__test_assert( 'Sagnis version' === $debug_info['wp-core']['fields']['sagnis_version']['label'] && '1.0.0-beta.1' === $debug_info['wp-core']['fields']['sagnis_version']['value'], 'Site Health debug info reports Sagnis version.' );
+__test_assert( '7.2' === $debug_info['wp-core']['fields']['version']['debug'] && str_contains( $debug_info['wp-core']['fields']['version']['label'], 'compatibility' ), 'Site Health debug info labels WordPress version as compatibility version.' );
+
+// Generator output across formats (WXR export retained).
+__test_assert( str_contains( sagnis_filter_the_generator( '', 'html' ), 'content="Sagnis 1.0.0-beta.1"' ) && ! str_contains( sagnis_filter_the_generator( '', 'html' ), 'WordPress' ), 'HTML generator meta reports only Sagnis.' );
+__test_assert( sagnis_filter_the_generator( '', 'rss2' ) === '<generator>https://sagnis.org/?v=1.0.0-beta.1</generator>', 'RSS2 generator tag points to Sagnis.' );
+__test_assert( sagnis_filter_the_generator( '<generator>https://wordpress.org/?v=7.2</generator>', '' ) === '<generator>https://sagnis.org/?v=1.0.0-beta.1</generator>', 'Feed hook empty-type argument also resolves to Sagnis RSS2 generator.' );
+__test_assert( sagnis_filter_the_generator( '<!-- generator="WordPress/7.2" -->', '' ) === '<!-- generator="Sagnis/1.0.0-beta.1" -->', 'Feed hook empty-type argument resolves HTML comment generator.' );
+__test_assert( str_contains( sagnis_filter_the_generator( '', 'atom' ), '>Sagnis</generator>' ), 'Atom generator tag names Sagnis.' );
+__test_assert( str_contains( sagnis_filter_the_generator( '', 'comment' ), 'Sagnis/1.0.0-beta.1' ), 'Comment generator tag names Sagnis.' );
+__test_assert( 'WXR-ORIG' === sagnis_filter_the_generator( 'WXR-ORIG', 'export' ), 'WXR export generator comment is retained for compatibility.' );
+
+// HTTP User-Agent identity with compatibility suffix preserved.
+$ua = sagnis_filter_http_request_user_agent( array( 'user-agent' => 'WordPress/7.2; http://example.test' ), 'https://api.example.test/' );
+__test_assert( 'Sagnis/1.0.0-beta.1; WordPress/7.2; http://example.test' === $ua['user-agent'], 'Default WP User-Agent reports Sagnis first and keeps WordPress compatibility token.' );
+$custom_ua = sagnis_filter_http_request_user_agent( array( 'user-agent' => 'MyPlugin/1.0' ), 'https://api.example.test/' );
+__test_assert( 'MyPlugin/1.0' === $custom_ua['user-agent'], 'Custom plugin User-Agent is not altered.' );
+
+// sagnis_the_generator developer hook receives resolved $type (even when core passes '').
+$captured_type      = null;
+$captured_core_type = null;
+add_filter(
+	'sagnis_the_generator',
+	static function ( $gen, $type, $core_type ) use ( &$captured_type, &$captured_core_type ) {
+		$captured_type      = $type;
+		$captured_core_type = $core_type;
+		return $gen;
+	},
+	10,
+	3
+);
+$feed_result = apply_filters( 'the_generator', '<generator>https://wordpress.org/?v=7.2</generator>', '' );
+__test_assert( 'rss2' === $captured_type && '' === $captured_core_type, 'sagnis_the_generator supplies resolved rss2 type alongside raw empty core type.' );
+__test_assert( $feed_result === '<generator>https://sagnis.org/?v=1.0.0-beta.1</generator>', 'sagnis_the_generator returns filterable Sagnis generator markup.' );
+
+echo 'Sagnis brand tests passed (' . $GLOBALS['tests_run'] . " assertions).\n";

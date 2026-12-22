@@ -153,6 +153,9 @@ wp_start_object_cache();
 // Attach the default filters.
 require ABSPATH . WPINC . '/default-filters.php';
 
+// Sagnis: load distribution identity and beta policies (patches/core/0001-load-sagnis-bootstrap.patch).
+require ABSPATH . WPINC . '/sagnis/bootstrap.php';
+
 // Initialize multisite if enabled.
 if ( is_multisite() ) {
 	require ABSPATH . WPINC . '/class-wp-site-query.php';

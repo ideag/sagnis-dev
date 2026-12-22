@@ -1,0 +1,140 @@
+:root {
+	--sagnis-forest: #2F5D3A;
+	--sagnis-moss: #6F8F57;
+	--sagnis-bark: #5A3E2B;
+	--sagnis-earth: #3D2D22;
+	--sagnis-cream: #F5F1E8;
+}
+
+#wpadminbar .sagnis-admin-bar-logo {
+	width: 24px;
+	height: 24px;
+	vertical-align: middle;
+	object-fit: contain;
+}
+
+#wpadminbar li#wp-admin-bar-wp-logo > .ab-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.sagnis-welcome-panel .welcome-panel-header {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	margin-bottom: 20px;
+}
+
+.sagnis-welcome-panel .sagnis-welcome-logo {
+	max-width: 180px;
+	height: auto;
+	flex-shrink: 0;
+}
+
+.sagnis-welcome-panel .welcome-panel-header h2 {
+	font-size: 21px;
+	color: var(--sagnis-forest);
+	border-bottom: 0;
+}
+
+.sagnis-welcome-panel .welcome-icon::before {
+	color: var(--sagnis-forest);
+}
+
+.sagnis-about.about__container {
+	--background: #2F5D3A;
+	--subtle-background: #F5F1E8;
+	--accent-1: #2F5D3A;
+	--accent-2: #5A3E2B;
+	--accent-3: #E4DED1;
+	--nav-current: #2F5D3A;
+	--nav-background: #F5F1E8;
+}
+
+.sagnis-about .about__header {
+	background-image: none;
+	background-color: var(--background);
+	padding-right: calc(var(--gap) * 1.5);
+}
+
+.about-php .sagnis-about .about__header .about__header-title h1 {
+	color: #FFFFFF;
+}
+
+.sagnis-about .about__header .sagnis-about-tagline {
+	color: #F5F1E8;
+	font-size: 1.1rem;
+	margin-top: 1rem;
+	margin-bottom: 0;
+}
+
+@media screen and (max-width: 960px) {
+	.sagnis-about .about__header {
+		padding-right: calc(var(--gap) * 1.5);
+	}
+}
+
+.sagnis-about-logo-card {
+	background: #FFFFFF;
+	border-radius: 12px;
+	padding: 32px;
+	text-align: center;
+}
+
+.sagnis-about-logo-card img {
+	max-width: 100%;
+	height: auto;
+}
+
+.sagnis-about .button-primary,
+.sagnis-about .button-primary:hover,
+.sagnis-about .button-primary:focus {
+	background-color: #2F5D3A;
+	border-color: #2F5D3A;
+	color: #FFFFFF;
+}
+
+.about-php .sagnis-about .button:not(.button-primary) {
+	background: #FFFFFF;
+	border-color: #2F5D3A;
+	color: #2F5D3A;
+}
+
+.about-php .sagnis-about .button:not(.button-primary):hover,
+.about-php .sagnis-about .button:not(.button-primary):focus {
+	background: #2F5D3A;
+	border-color: #2F5D3A;
+	color: #FFFFFF;
+}
+
+.sagnis-about a {
+	color: #2F5D3A;
+}
+
+.sagnis-about .nav-tab-active,
+.sagnis-about .nav-tab:hover {
+	color: #2F5D3A;
+}
+
+.sagnis-about-links {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--gap);
+	margin-top: calc(var(--gap) / 2);
+}
+
+.sagnis-about-links ul {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.sagnis-about-links li {
+	margin-bottom: 0.6em;
+}
+
+@media screen and (max-width: 782px) {
+	.sagnis-about-links {
+		grid-template-columns: 1fr;
+	}
+}

@@ -38,8 +38,8 @@ jobs:
       - name: Set up npm
         uses: ./.github/actions/setup-npm
 
-      - name: Verify brand assets
-        run: npm run brand:verify
+      - name: Verify brand assets and core patches
+        run: npm run test:sagnis
 
       - name: Read Gutenberg lock
         id: gutenberg
@@ -68,6 +68,13 @@ jobs:
           unzip -Z1 "${archive}" | grep '^wordpress/index.php$' >/dev/null
           unzip -Z1 "${archive}" | grep '^wordpress/wp-admin/install.php$' >/dev/null
           unzip -Z1 "${archive}" | grep '^wordpress/wp-includes/version.php$' >/dev/null
+          unzip -Z1 "${archive}" | grep '^wordpress/wp-includes/sagnis/bootstrap.php$' >/dev/null
+          unzip -Z1 "${archive}" | grep '^wordpress/wp-includes/sagnis/assets/sagnis-logo.svg$' >/dev/null
+          unzip -Z1 "${archive}" | grep '^wordpress/wp-admin/sagnis/bootstrap.php$' >/dev/null
+          if unzip -Z1 "${archive}" | grep -E '^wordpress/wp-content/plugins/hello\.php$' >/dev/null; then
+            echo 'Archive contains excluded Hello Dolly plugin.' >&2
+            exit 1
+          fi
           outside_entries="$(unzip -Z1 "${archive}" | grep -Ev '^wordpress(/|$)' || true)"
           if [[ -n "${outside_entries}" ]]; then
             echo 'Archive contains files outside wordpress/.' >&2

@@ -36,7 +36,6 @@ module.exports = function(grunt) {
 			'wp-content/themes/twenty*/**',
 			'wp-content/themes/ipsum/**',
 			'wp-content/plugins/index.php',
-			'wp-content/plugins/hello.php',
 			'wp-content/plugins/akismet/**',
 			'!wp-content/themes/twenty*/node_modules/**',
 			'!wp-content/themes/ipsum/node_modules/**',
@@ -1677,7 +1676,7 @@ module.exports = function(grunt) {
 					'vendor/**',
 					BUILD_DIR + '**',
 					// Third-party plugins, other than those that the build copies.
-					SOURCE_DIR + 'wp-content/plugins/!(index.php|hello.php|akismet)/**',
+					SOURCE_DIR + 'wp-content/plugins/!(index.php|akismet)/**',
 					// Third-party themes.
 					SOURCE_DIR + 'wp-content/themes/!(twenty*|ipsum|index.php)/**',
 					// Uploads, translations, and other content that is not part of the build.

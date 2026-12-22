@@ -73,6 +73,16 @@ The packaging script verifies required WordPress files, rejects development `-sr
 
 To install a test package, extract the ZIP and serve the resulting `wordpress/` directory as a WordPress installation, then open it in a browser to run the installer. These packages are for validation until the rebrand gate is complete.
 
+### Test a pull request ZIP in WordPress Playground
+
+With `gh` (authenticated), `unzip`, and `npx` installed:
+
+```bash
+bash tools/sagnis/playground-pr.sh 10
+```
+
+This finds the latest successful CI package artifact for the PR's current commit, downloads it into a temporary directory, and serves it with `@wp-playground/cli` at `http://127.0.0.1:9400/wp-admin` (auto-logged in). Add `--port 9410` to change the port, `--installer` to skip installation and test the Sagnis installer at `/wp-admin/install.php`, or `--wait` to wait for CI if the current head commit has not finished building yet. Temporary files are removed when the server exits.
+
 ## CI
 
 `.github/workflows/package.yml` runs on pull requests to `main`, pushes to `main`, and manual dispatch. It:
@@ -84,6 +94,54 @@ To install a test package, extract the ZIP and serve the resulting `wordpress/` 
 5. Uploads them as a seven-day GitHub Actions artifact.
 
 The workflow has read-only repository permissions and never creates a GitHub Release. Inherited WordPress workflows that call upstream reusable workflows are not part of the Sagnis automation.
+
+## Runtime branding and core patches
+
+Sagnis runtime identity is separated from WordPress API compatibility so upstream patches remain reviewable:
+
+- `src/wp-includes/sagnis/` — Sagnis version (`1.0.0-beta.1`), product and support URLs, logo/icon assets, login, installer (`gettext` + `style_loader_tag`), and metadata hooks, and the beta manual-only core update policy.
+- `src/wp-admin/sagnis/` — admin-only hooks for the Sagnis welcome panel, admin styles, and Sagnis palette CSS variables.
+- `patches/core/` — numbered `.patch` files for unavoidable direct edits to upstream core files. See [`patches/README.md`](patches/README.md) for the current patch inventory and rationale.
+
+Version mapping: **Sagnis `1.0.0-beta.1`** is the distribution release version (`sagnis_version()`), separate from the **WordPress `7.2`** compatibility version (`$wp_version` / `wp_get_wp_version()`, never modified). The beta is **English-only (`en_US`)**: the installer skips the language-pack step, and localized Sagnis support is not claimed before #7 is complete.
+
+The beta core-update policy disables WordPress.org core version-check requests, upstream core offers, automatic core updates, and upstream core ZIP downloads. Plugin and theme update checks and manual updates remain enabled, while plugin and theme automatic updates are disabled by default on new installs. Plugin and theme updates are left untouched.
+
+### Bundled plugins
+
+The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.php` is removed and excluded from `Gruntfile.js` build lists, with build/ZIP checks rejecting any `hello.php` plugin file. Akismet is not tracked in `src/wp-content/plugins/` and is not produced by the standard build, so `build/wp-content/plugins/` contains only `index.php`. Bundled themes remain unmodified for the MVP. Core's internal special-case handling for `hello.php` (text domain and `hello-dolly` slug lookup) is retained only for compatibility if an administrator installs Hello Dolly manually.
+
+### Hooks-first rules
+
+1. Implement new behavior with WordPress hooks and filters wherever practical.
+2. Keep PHP and shared assets under `src/wp-includes/sagnis/` and admin-only code under `src/wp-admin/sagnis/`. The standard Grunt build copies both directories into `build/` and the installable ZIP.
+3. Only edit an upstream file directly when no hook can provide the behavior. Regenerate or add a patch in `patches/core/` with `git diff -- <files> > patches/core/NNNN-description.patch` and document it in `patches/README.md`.
+
+### Patch and brand tests
+
+`npm run test:sagnis` runs brand asset verification, core patch verification (proves patches reverse cleanly to baseline and apply forward to reproduce `src/`), and `tests/sagnis/brand-tests.php`. PHP CLI is required. `npm run patches:apply` applies all core patches idempotently to an unpatched source tree.
+
+## Developer generator hook: `sagnis_the_generator`
+
+Core's `the_generator` filter passes `$type = ''` when invoked through feed hooks (tracked upstream in #23). Sagnis leaves core's hook untouched for compatibility and exposes a consistent developer-facing filter at the end of core's generator pipeline (`the_generator` priority `9999`):
+
+```php
+add_filter( 'sagnis_the_generator', function ( $generator, $type, $core_type ) {
+    // $type is always resolved: 'html', 'xhtml', 'rss2', 'atom', 'rdf', or 'comment' (never '' on feeds).
+    // $core_type is core's raw argument ('' on feed hooks) for reference.
+    return $generator;
+}, 10, 3 );
+```
+
+It receives the generator markup (after Sagnis default branding), returns the string to print, and works for both HTML meta and feed generator elements with no core patches.
+
+## Reporting issues to WordPress upstream
+
+Issues found during Sagnis development that belong to upstream WordPress (not caused by Sagnis changes and best fixed in WordPress itself) are collected under the **`upstream`** label:
+
+https://github.com/sagnis/sagnis-dev/issues?q=is%3Aissue+label%3Aupstream
+
+Use the **Upstream WordPress issue candidate** issue template (`title` prefix `[Upstream]`). Each entry should include a minimal reproduction independent of Sagnis code, evidence checked on WordPress Trac, a small back-compat-aware upstream patch suggestion, and how Sagnis currently works around it locally. Once a maintainer with a WordPress.org account files it on Trac, add the Trac link to the issue and check off **Filed on WordPress Trac**. Do not submit to Trac automatically or on a user’s behalf without explicit approval.
 
 ## Updating Gutenberg
 

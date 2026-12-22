@@ -1,0 +1,25 @@
+<?php
+/**
+ * Sagnis distribution runtime bootstrap.
+ *
+ * Loaded from wp-settings.php by patches/core/0001-load-sagnis-bootstrap.patch.
+ *
+ * @package Sagnis
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+require_once __DIR__ . '/brand.php';
+require_once __DIR__ . '/identity.php';
+require_once __DIR__ . '/core-updates.php';
+require_once __DIR__ . '/installer.php';
+require_once __DIR__ . '/settings.php';
+require_once __DIR__ . '/updates-ui.php';
+require_once __DIR__ . '/sample-data.php';
+require_once __DIR__ . '/editor.php';
+
+if ( is_admin() && file_exists( ABSPATH . 'wp-admin/sagnis/bootstrap.php' ) ) {
+	require_once ABSPATH . 'wp-admin/sagnis/bootstrap.php';
+}
