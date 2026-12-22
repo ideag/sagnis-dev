@@ -36,6 +36,10 @@ required_files=(
 	"wp-admin/sagnis/bootstrap.php"
 	"wp-admin/sagnis/about.php"
 	"wp-admin/sagnis/info-pages.php"
+	"wp-includes/sagnis/color-scheme.php"
+	"wp-admin/sagnis/assets/color-scheme/colors.css"
+	"wp-admin/sagnis/assets/color-scheme/colors.min.css"
+	"wp-admin/sagnis/assets/color-scheme/colors-rtl.min.css"
 )
 
 for file in "${required_files[@]}"; do

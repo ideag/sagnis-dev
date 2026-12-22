@@ -21,6 +21,7 @@ require_once __DIR__ . '/dashboard.php';
 require_once __DIR__ . '/errors.php';
 require_once __DIR__ . '/site-icon.php';
 require_once __DIR__ . '/admin-help.php';
+require_once __DIR__ . '/color-scheme.php';
 require_once __DIR__ . '/sample-data.php';
 require_once __DIR__ . '/editor.php';
 require_once __DIR__ . '/calls-home.php';

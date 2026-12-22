@@ -72,6 +72,7 @@ jobs:
           unzip -Z1 "${archive}" | grep '^wordpress/wp-includes/sagnis/assets/sagnis-logo.svg$' >/dev/null
           unzip -Z1 "${archive}" | grep '^wordpress/wp-admin/sagnis/bootstrap.php$' >/dev/null
           unzip -Z1 "${archive}" | grep '^wordpress/wp-includes/sagnis/assets/sagnis-icon-32.png$' >/dev/null
+          unzip -Z1 "${archive}" | grep '^wordpress/wp-admin/sagnis/assets/color-scheme/colors.min.css$' >/dev/null
           if unzip -Z1 "${archive}" | grep -E '^wordpress/wp-content/plugins/hello\.php$' >/dev/null; then
             echo 'Archive contains excluded Hello Dolly plugin.' >&2
             exit 1

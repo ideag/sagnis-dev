@@ -145,6 +145,19 @@ https://github.com/sagnis/sagnis-dev/issues?q=is%3Aissue+label%3Aupstream
 
 Use the **Upstream WordPress issue candidate** issue template (`title` prefix `[Upstream]`). Each entry should include a minimal reproduction independent of Sagnis code, evidence checked on WordPress Trac, a small back-compat-aware upstream patch suggestion, and how Sagnis currently works around it locally. Once a maintainer with a WordPress.org account files it on Trac, add the Trac link to the issue and check off **Filed on WordPress Trac**. Do not submit to Trac automatically or on a user’s behalf without explicit approval.
 
+## Admin color scheme: Sagnis (default for new users)
+
+The admin theme work (#9) is implemented as a **new WordPress admin color scheme** registered with `wp_admin_css_color( 'sagnis', 'Sagnis', ... )` on `admin_init` priority `2` (after core's schemes register at priority `1`). It does **not** replace or modify Modern/Default or any other core scheme.
+
+- **Palette and tokens:** Forest `#2F5D3A` (primary buttons, active menu items, links, focus rings), Earth `#3D2D22` (sidebar and admin bar background), Bark `#5A3E2B` (secondary accents/notification bubbles), Moss `#6F8F57` and Cream `#F5F1E8` accents. Contrast for text/menu/button pairs is checked against WCAG AA (4.5:1) in `tests/sagnis/admin-color-tests.php`.
+- **Default rule:** new users created via `wp_insert_user()` (`user_register` hook, including fresh installer admins) get `admin_color = sagnis` when the creation payload didn't specify a scheme. Users with no stored value fall back to `sagnis` via `get_user_option_admin_color`. Explicit choices are never overwritten — a user selecting `Default` (Modern) or any other scheme in **Profile → Administration Color Scheme** keeps that choice.
+- **Opt out of default:** site owners can `add_filter( 'sagnis_default_admin_color_scheme', fn() => 'modern' );` to default new users to Modern instead.
+- **Files:**
+  - Registration/default hooks: `src/wp-includes/sagnis/color-scheme.php` (in `wp-includes` so it runs during web, CLI, and Playground installation user creation too).
+  - Sass source: `tools/sagnis/color-scheme/colors.scss` (compiles core's `_admin.scss` variables plus `body.admin-color-sagnis` `--wp-admin-theme-color*` custom properties).
+  - Compiled CSS (committed and copied into `build/` and ZIP): `src/wp-admin/sagnis/assets/color-scheme/colors.css`, `colors.min.css`, `colors-rtl.css`, `colors-rtl.min.css`.
+- **Regenerating CSS:** after changing `tools/sagnis/color-scheme/colors.scss`, run `npm run color-scheme:build` (uses existing devDependencies `sass` and `rtlcss`; deterministic LTR/RTL output). Runtime and CI builds never need Sass to use the scheme.
+
 ## Updating Gutenberg
 
 The `gutenberg.sha`, `gutenberg.digest`, and `gutenberg.ghcrRepo` values in `package.json` form the dependency lock. For Sagnis packages, `sha` must be a full immutable commit, not `trunk` or another moving ref.
