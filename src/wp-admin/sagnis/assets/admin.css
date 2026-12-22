@@ -19,6 +19,15 @@
 	gap: 6px;
 }
 
+/* Keep real uploaded site icons legible on the dark #3D2D22 admin bar. */
+#wpadminbar #wp-admin-bar-site-name > .ab-item img.site-icon {
+	box-sizing: border-box;
+	padding: 1px;
+	background-color: #FFFFFF;
+	border-radius: 4px;
+	object-fit: contain;
+}
+
 /* Sagnis welcome panel — uses dedicated classes so core welcome-panel rules never clash. */
 #welcome-panel {
 	background-color: #FFFFFF;
