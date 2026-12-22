@@ -19,27 +19,156 @@
 	gap: 6px;
 }
 
-.sagnis-welcome-panel .welcome-panel-header {
+/* Sagnis welcome panel — uses dedicated classes so core welcome-panel rules never clash. */
+#welcome-panel {
+	background-color: #FFFFFF;
+}
+
+#welcome-panel .welcome-panel-close {
+	color: #FFFFFF;
+	z-index: 2;
+}
+
+#welcome-panel .welcome-panel-close:hover,
+#welcome-panel .welcome-panel-close:focus {
+	color: #F5F1E8;
+	text-decoration: underline;
+}
+
+#welcome-panel .sagnis-wp-welcome {
+	padding-top: 0;
+}
+
+#welcome-panel .sagnis-wp-hero {
 	display: flex;
 	align-items: center;
-	gap: 24px;
-	margin-bottom: 20px;
+	gap: 28px;
+	background-color: var(--sagnis-forest);
+	color: #FFFFFF;
+	padding: 28px 32px;
+	border-radius: 8px;
 }
 
-.sagnis-welcome-panel .sagnis-welcome-logo {
-	max-width: 180px;
-	height: auto;
+#welcome-panel .sagnis-wp-hero-logo {
 	flex-shrink: 0;
+	width: 220px;
 }
 
-.sagnis-welcome-panel .welcome-panel-header h2 {
-	font-size: 21px;
-	color: var(--sagnis-forest);
+#welcome-panel .sagnis-wp-hero-logo img {
+	display: block;
+	width: 220px;
+	height: auto;
+}
+
+#welcome-panel .sagnis-wp-hero-text h2 {
+	margin: 0 0 10px;
+	font-size: 24px;
+	line-height: 1.2;
+	font-weight: 600;
+	color: #FFFFFF;
 	border-bottom: 0;
 }
 
-.sagnis-welcome-panel .welcome-icon::before {
+#welcome-panel .sagnis-wp-hero-text p {
+	margin: 0 0 14px;
+	font-size: 14px;
+	line-height: 1.55;
+	color: #FFFFFF;
+	max-width: 56em;
+}
+
+#welcome-panel .sagnis-wp-badge {
+	display: inline-block;
+	padding: 5px 12px;
+	border: 1px solid rgba(255, 255, 255, 0.55);
+	border-radius: 4px;
+	background-color: rgba(255, 255, 255, 0.12);
+	color: #FFFFFF;
+	font-size: 12px;
+	font-weight: 500;
+}
+
+#welcome-panel .sagnis-wp-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 20px;
+	padding: 24px 24px 8px;
+}
+
+#welcome-panel .sagnis-wp-card {
+	background-color: #FFFFFF;
+	border: 1px solid #E4DED1;
+	border-radius: 6px;
+	padding: 18px 20px;
+}
+
+#welcome-panel .sagnis-wp-card h3 {
+	margin: 0 0 12px;
+	padding: 0;
+	font-size: 15px;
+	line-height: 1.35;
+	font-weight: 600;
+	color: var(--sagnis-earth);
+}
+
+#welcome-panel .sagnis-wp-card ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#welcome-panel .sagnis-wp-card li {
+	margin: 0 0 9px;
+	padding: 0;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+#welcome-panel .sagnis-wp-card li:last-child {
+	margin-bottom: 0;
+}
+
+#welcome-panel .sagnis-wp-card a {
 	color: var(--sagnis-forest);
+	text-decoration: none;
+}
+
+#welcome-panel .sagnis-wp-card a:hover,
+#welcome-panel .sagnis-wp-card a:focus {
+	color: var(--sagnis-bark);
+	text-decoration: underline;
+}
+
+#welcome-panel .sagnis-wp-card-note {
+	margin: 0 0 12px;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #4B4138;
+}
+
+@media screen and (max-width: 1280px) {
+	#welcome-panel .sagnis-wp-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media screen and (max-width: 782px) {
+	#welcome-panel .sagnis-wp-hero {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 16px;
+		padding: 22px 20px;
+	}
+
+	#welcome-panel .sagnis-wp-hero-logo,
+	#welcome-panel .sagnis-wp-hero-logo img {
+		width: 170px;
+	}
+
+	#welcome-panel .sagnis-wp-grid {
+		grid-template-columns: 1fr;
+		padding: 16px 12px 4px;
+	}
 }
 
 .sagnis-about.about__container {
@@ -58,7 +187,7 @@
 	padding-right: calc(var(--gap) * 1.5);
 }
 
-.about-php .sagnis-about .about__header .about__header-title h1 {
+.sagnis-about .about__header .about__header-title h1 {
 	color: #FFFFFF;
 }
 

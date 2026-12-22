@@ -34,38 +34,57 @@ function sagnis_replace_welcome_panel_hook() {
 }
 
 /**
- * Renders a Sagnis welcome panel using the original markup wrapper IDs.
+ * Renders a rich Sagnis welcome panel using self-contained sagnis-wp-* classes.
+ *
+ * Avoids core .welcome-panel-column/.welcome-panel-header class collisions that
+ * caused narrow headings and low-contrast copy on the initial placeholder panel.
  */
 function sagnis_render_welcome_panel() {
+	$compat = sagnis_wordpress_compatibility_version();
 	?>
-	<div class="welcome-panel-content sagnis-welcome-panel">
-		<div class="welcome-panel-header">
-			<img src="<?php echo esc_url( sagnis_asset_url( 'sagnis-logo.svg' ) ); ?>" width="180" height="120" alt="Sagnis" class="sagnis-welcome-logo" />
-			<div class="welcome-panel-header-text">
-				<h2><?php esc_html_e( 'Welcome to Sagnis!', 'sagnis' ); ?></h2>
-				<p class="about-description"><?php esc_html_e( 'Your Sagnis site is ready. Explore the dashboard or follow these next steps to get started.', 'sagnis' ); ?></p>
+	<div class="sagnis-wp-welcome">
+		<div class="sagnis-wp-hero">
+			<div class="sagnis-wp-hero-logo">
+				<img src="<?php echo esc_url( sagnis_asset_url( 'sagnis-logo-white.svg' ) ); ?>" alt="Sagnis" width="230" height="154" />
+			</div>
+			<div class="sagnis-wp-hero-text">
+				<h2><?php esc_html_e( 'Welcome to Sagnis!' ); ?></h2>
+				<p>Sagnis brings a calm, earthy identity to familiar publishing tools, fully compatible with the WordPress plugin and theme ecosystem.</p>
+				<span class="sagnis-wp-badge">Sagnis <?php echo esc_html( sagnis_version() ); ?> &middot; WordPress <?php echo esc_html( $compat ); ?> compatibility</span>
 			</div>
 		</div>
-		<div class="welcome-panel-column-container">
-			<div class="welcome-panel-column">
-				<h3><?php esc_html_e( 'Get started', 'sagnis' ); ?></h3>
+
+		<div class="sagnis-wp-grid">
+			<div class="sagnis-wp-card">
+				<h3>Get started</h3>
 				<ul>
-					<li><a class="welcome-icon welcome-customize-page" href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>"><?php esc_html_e( 'Customize Your Site', 'sagnis' ); ?></a></li>
-					<li><a class="welcome-icon welcome-widgets-menus" href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>"><?php esc_html_e( 'Menus', 'sagnis' ); ?></a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>">Customize your site</a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>">Set up navigation menus</a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">Review site settings</a></li>
 				</ul>
 			</div>
-			<div class="welcome-panel-column">
-				<h3><?php esc_html_e( 'Next steps', 'sagnis' ); ?></h3>
+			<div class="sagnis-wp-card">
+				<h3>Create content</h3>
 				<ul>
-					<li><a class="welcome-icon welcome-write-blog" href="<?php echo esc_url( admin_url( 'post-new.php' ) ); ?>"><?php esc_html_e( 'Write your first post', 'sagnis' ); ?></a></li>
-					<li><a class="welcome-icon welcome-edit-page" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=page' ) ); ?>"><?php esc_html_e( 'Add an About page', 'sagnis' ); ?></a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'post-new.php' ) ); ?>">Write a new post</a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=page' ) ); ?>">Add a page</a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'edit-comments.php' ) ); ?>">Moderate comments</a></li>
 				</ul>
 			</div>
-			<div class="welcome-panel-column welcome-panel-last">
-				<h3><?php esc_html_e( 'Sagnis resources', 'sagnis' ); ?></h3>
+			<div class="sagnis-wp-card">
+				<h3>Updates &amp; maintenance</h3>
+				<p class="sagnis-wp-card-note">Core updates in the beta are installed manually with verified Sagnis release ZIPs.</p>
 				<ul>
-					<li><a class="welcome-icon welcome-learn-more" href="<?php echo esc_url( sagnis_docs_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Sagnis documentation', 'sagnis' ); ?></a></li>
-					<li><a class="welcome-icon welcome-learn-more" href="<?php echo esc_url( sagnis_support_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support and issues', 'sagnis' ); ?></a></li>
+					<li><a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>">Updates screen</a></li>
+					<li><a href="<?php echo esc_url( sagnis_releases_url() ); ?>" target="_blank" rel="noopener noreferrer">Download Sagnis releases</a></li>
+				</ul>
+			</div>
+			<div class="sagnis-wp-card">
+				<h3>Sagnis resources</h3>
+				<ul>
+					<li><a href="<?php echo esc_url( sagnis_docs_url() ); ?>" target="_blank" rel="noopener noreferrer">Documentation</a></li>
+					<li><a href="<?php echo esc_url( sagnis_home_url() ); ?>" target="_blank" rel="noopener noreferrer">Sagnis website</a></li>
+					<li><a href="<?php echo esc_url( sagnis_support_url() ); ?>" target="_blank" rel="noopener noreferrer">Support and issues</a></li>
 				</ul>
 			</div>
 		</div>
@@ -96,6 +115,7 @@ function sagnis_hide_wordpress_news_widget() {
 
 require_once __DIR__ . '/about.php';
 require_once __DIR__ . '/privacy.php';
+require_once __DIR__ . '/info-pages.php';
 
 add_action( 'admin_enqueue_scripts', 'sagnis_admin_enqueue_styles' );
 add_action( 'admin_init', 'sagnis_replace_welcome_panel_hook', 5 );

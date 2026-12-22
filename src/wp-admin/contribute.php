@@ -14,6 +14,7 @@ $title = __( 'Get Involved' );
 
 require_once ABSPATH . 'wp-admin/admin-header.php';
 ?>
+<?php if ( ! apply_filters( 'sagnis_contribute_page_replaced', false ) ) : // Sagnis: allow distribution info page content. ?>
 <div class="wrap about__container">
 
 	<div class="about__header">
@@ -103,5 +104,8 @@ require_once ABSPATH . 'wp-admin/admin-header.php';
 	</div>
 
 </div>
+<?php else : ?>
+	<?php do_action( 'sagnis_contribute_page' ); ?>
+<?php endif; ?>
 <?php
 require_once ABSPATH . 'wp-admin/admin-footer.php';
