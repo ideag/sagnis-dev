@@ -71,6 +71,18 @@ verify)
 		done
 	)
 
+		PATCHED_FILES="$(
+		for patch_file in "${patches[@]}"; do
+			git apply --numstat "${patch_file}" | cut -f3
+		done
+	)"
+	for required_patched_file in src/readme.html wp-config-sample.php; do
+		if ! grep -Fxq "${required_patched_file}" <<<"${PATCHED_FILES}"; then
+			echo "Upstream file ${required_patched_file} must be modified only via a patch in ${PATCH_DIR}." >&2
+			exit 1
+		fi
+	done
+
 	echo "Verified ${#patches[@]} core patches apply cleanly to the baseline and reproduce the current tree."
 	;;
 *)
