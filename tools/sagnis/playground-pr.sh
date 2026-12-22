@@ -4,21 +4,24 @@ set -euo pipefail
 
 REPO="${SAGNIS_REPO:-sagnis/sagnis-dev}"
 PORT="9400"
+SITE_TITLE="Sagnis Test Site"
 INSTALLER_MODE=0
 WAIT_FOR_CI=0
 PR_NUMBER=""
 
 usage() {
 	cat >&2 <<EOF
-Usage: bash tools/sagnis/playground-pr.sh <pr-number> [--port PORT] [--installer] [--wait]
+Usage: bash tools/sagnis/playground-pr.sh <pr-number> [--port PORT] [--site-title TITLE] [--installer] [--wait]
 
 Downloads the latest successful CI package artifact for a pull request and serves
 it with WordPress Playground CLI. Requires gh (authenticated), unzip, and npx.
 
 Options:
-  --port PORT    Port for Playground (default: 9400)
-  --installer    Skip automatic installation so wp-admin/install.php can be tested
-  --wait         Wait for CI to finish if a successful run for the head commit is not ready
+  --port PORT          Port for Playground (default: 9400)
+  --site-title TITLE   Site title (blogname) for auto-installed test runs (default: "Sagnis Test Site")
+  --installer          Skip automatic installation so wp-admin/install.php can be tested
+                       (you enter the site title yourself on the installer form)
+  --wait               Wait for CI to finish if a successful run for the head commit is not ready
 EOF
 }
 
@@ -27,6 +30,11 @@ while [[ $# -gt 0 ]]; do
 		--port)
 			[[ $# -ge 2 ]] || { usage; exit 1; }
 			PORT="$2"
+			shift 2
+			;;
+		--site-title)
+			[[ $# -ge 2 ]] || { usage; exit 1; }
+			SITE_TITLE="$2"
 			shift 2
 			;;
 		--installer)
@@ -149,8 +157,18 @@ if [[ "${INSTALLER_MODE}" -eq 1 ]]; then
 	PLAYGROUND_ARGS+=("--wordpress-install-mode=do-not-attempt-installing")
 	echo "Starting Playground in installer test mode at http://127.0.0.1:${PORT}/wp-admin/install.php"
 else
-	PLAYGROUND_ARGS+=("--wordpress-install-mode=install-from-existing-files")
-	echo "Starting Playground for PR #${PR_NUMBER} at http://127.0.0.1:${PORT}/wp-admin"
+	# Use Playground's default install flow with an explicit site title so fresh
+	# test sites show a Sagnis title instead of Playground's "My WordPress Website".
+	BLUEPRINT_FILE="${WORK_DIR}/blueprint.json"
+	node -e '
+		const fs = require("fs");
+		const [file, title] = process.argv.slice(1);
+		const blueprint = { steps: [ { step: "setSiteOptions", options: { blogname: title } } ] };
+		fs.writeFileSync(file, JSON.stringify(blueprint, null, 2) + "\n");
+	' "${BLUEPRINT_FILE}" "${SITE_TITLE}"
+
+	PLAYGROUND_ARGS+=("--blueprint=${BLUEPRINT_FILE}")
+	echo "Starting Playground for PR #${PR_NUMBER} (site title: ${SITE_TITLE}) at http://127.0.0.1:${PORT}/wp-admin"
 fi
 
 # Run npx outside the repository so upstream package.json devEngines constraints do not apply to Playground CLI.
