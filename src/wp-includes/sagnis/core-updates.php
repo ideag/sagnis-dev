@@ -51,9 +51,17 @@ function sagnis_block_core_version_http_requests( $pre, $parsed_args, $url ) {
 function sagnis_pre_site_transient_update_core( $pre_value ) {
 	unset( $pre_value );
 
+	$last_checked = time();
+	if ( function_exists( 'sagnis_get_cached_release_status' ) ) {
+		$cached = sagnis_get_cached_release_status();
+		if ( is_array( $cached ) && ! empty( $cached['checked_at'] ) ) {
+			$last_checked = (int) $cached['checked_at'];
+		}
+	}
+
 	$current                     = new stdClass();
 	$current->updates            = array();
-	$current->last_checked       = time();
+	$current->last_checked       = $last_checked;
 	$current->version_checked    = sagnis_wordpress_compatibility_version();
 	$current->translations       = array();
 	$current->sagnis_manual_only = true;
@@ -118,18 +126,22 @@ function sagnis_unschedule_core_version_checks() {
 }
 
 /**
- * Displays Sagnis manual-update policy guidance on the Updates screen.
+ * Displays the Sagnis GitHub Releases status and manual-update card on the Updates screen.
  */
 function sagnis_core_update_policy_notice() {
-	global $pagenow;
+	if ( function_exists( 'sagnis_release_render_update_core_notice' ) ) {
+		sagnis_release_render_update_core_notice();
+		return;
+	}
 
+	global $pagenow;
 	if ( 'update-core.php' !== $pagenow || ! current_user_can( 'update_core' ) ) {
 		return;
 	}
 
 	$message = sprintf(
 		/* translators: %s: Sagnis releases URL. */
-		__( 'Sagnis alpha core updates are performed manually using a verified release ZIP. Automatic and WordPress.org core replacement updates are disabled; plugin and theme updates remain available. <a href="%s">Download Sagnis releases</a>.', 'sagnis' ),
+		__( 'Sagnis core updates are performed manually using a verified release ZIP. Automatic and WordPress.org core replacement updates are disabled; plugin and theme updates remain available. <a href="%s">Download Sagnis releases</a>.', 'sagnis' ),
 		esc_url( sagnis_releases_url() )
 	);
 
