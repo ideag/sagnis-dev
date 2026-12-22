@@ -256,11 +256,12 @@ async function downloadBlobWithRetries( url, token, digest, expectedSize, ghcrRe
  * Extract a verified archive directly into the Gutenberg directory, removing
  * any existing directory first.
  *
- * @param {string} archivePath Path to the verified compressed blob.
- * @param {string} expectedSha Expected immutable Gutenberg source SHA.
+ * @param {string} archivePath    Path to the verified compressed blob.
+ * @param {string} expectedSha    Expected immutable Gutenberg source SHA.
+ * @param {string} expectedDigest Expected SHA-256 blob digest.
  * @return {Promise<void>} Resolves after extraction completes.
  */
-async function extractVerifiedArchive( archivePath, expectedSha ) {
+async function extractVerifiedArchive( archivePath, expectedSha, expectedDigest ) {
 	fs.rmSync( gutenbergDir, { recursive: true, force: true } );
 	fs.mkdirSync( gutenbergDir, { recursive: true } );
 
@@ -286,6 +287,11 @@ async function extractVerifiedArchive( archivePath, expectedSha ) {
 			`Extracted Gutenberg SHA mismatch: expected ${ expectedSha } but found ${ extractedSha }`
 		);
 	}
+
+	fs.writeFileSync(
+		path.join( gutenbergDir, '.gutenberg-digest' ),
+		`${ expectedDigest }\n`
+	);
 }
 
 /**
@@ -392,7 +398,13 @@ async function main() {
 		console.error( '❌ No layer digest found in manifest' );
 		process.exit( 1 );
 	}
-	console.log( `✅ Blob digest: ${ digest }` );
+	if ( digest.toLowerCase() !== config.digest ) {
+		console.error(
+			`❌ Locked digest mismatch: expected ${ config.digest } but the registry manifest contains ${ digest }`
+		);
+		process.exit( 1 );
+	}
+	console.log( `✅ Blob digest matches the Sagnis lock: ${ digest }` );
 
 	// Step 3: Download and verify the compressed blob before extraction.
 	let archivePath;
@@ -406,7 +418,7 @@ async function main() {
 		);
 
 		console.log( '\n📦 Extracting verified artifact...' );
-		await extractVerifiedArchive( archivePath, expectedSha );
+		await extractVerifiedArchive( archivePath, expectedSha, config.digest );
 		console.log( '✅ Extraction complete' );
 	} catch ( error ) {
 		console.error( '❌ Download/extraction failed:', /** @type {Error} */ ( error ).message );

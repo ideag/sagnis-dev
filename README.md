@@ -1,3 +1,11 @@
+# Sagnis development
+
+This repository contains the Sagnis-owned WordPress 7.2.0 baseline and packaging automation. See [SAGNIS.md](SAGNIS.md) for the dependency model, local build instructions, test ZIP packaging, CI, and release gate.
+
+The remainder of this file is the upstream WordPress development documentation retained for contributors.
+
+---
+
 # WordPress
 
 Welcome to the WordPress development repository! Please check out the [contributor handbook](https://make.wordpress.org/core/handbook/) for information about how to open bug reports, contribute patches, test changes, write documentation, or get involved in any way you can.

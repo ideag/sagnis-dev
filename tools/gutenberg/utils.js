@@ -19,11 +19,13 @@ const path = require( 'path' );
 const rootDir = path.resolve( __dirname, '../..' );
 const gutenbergDir = path.join( rootDir, 'gutenberg' );
 const hashFilePath = path.join( gutenbergDir, '.gutenberg-hash' );
+const digestFilePath = path.join( gutenbergDir, '.gutenberg-digest' );
 
 // A 40-character lowercase hex string is treated as an immutable Git SHA tag.
 // Anything else (e.g. "trunk", "release-19.5", "pr-12345") is treated as a
 // mutable tag published by the Gutenberg build-plugin-zip workflow.
 const SHA_PATTERN = /^[a-f0-9]{40}$/i;
+const DIGEST_PATTERN = /^sha256:[a-f0-9]{64}$/i;
 
 const MANIFEST_ACCEPT = 'application/vnd.oci.image.manifest.v1+json';
 
@@ -102,18 +104,31 @@ async function withMetadataRetries( description, request ) {
  * (e.g. "trunk", "release-19.5", "pr-12345") to track the latest build of that
  * stream or test changes before merging.
  *
- * @return {{ ref: string, ghcrRepo: string, isMutable: boolean }} The
- *     resolved configuration. `ref` is the OCI tag to look up; `isMutable`
- *     is true when the value is not a SHA-shaped string.
+ * `gutenberg.digest` locks the exact OCI blob that Sagnis has reviewed. This
+ * prevents a registry tag from being replaced with different build inputs.
+ *
+ * @return {{ ref: string, digest: string, ghcrRepo: string, isMutable: boolean }} The
+ *     resolved configuration. `ref` is the OCI tag to look up; `digest` is
+ *     the expected blob digest; `isMutable` is true when the ref is not a
+ *     SHA-shaped string.
  * @throws {Error} If the configuration is missing or invalid.
  */
 function readGutenbergConfig() {
 	const packageJson = require( path.join( rootDir, 'package.json' ) );
 	const ref = packageJson.gutenberg?.sha;
+	const digest = packageJson.gutenberg?.digest;
 	const ghcrRepo = packageJson.gutenberg?.ghcrRepo;
 
 	if ( ! ref ) {
 		throw new Error( 'Missing "gutenberg.sha" in package.json' );
+	}
+
+	if ( ! digest ) {
+		throw new Error( 'Missing "gutenberg.digest" in package.json' );
+	}
+
+	if ( ! DIGEST_PATTERN.test( digest ) ) {
+		throw new Error( 'Invalid "gutenberg.digest" in package.json; expected a sha256 digest' );
 	}
 
 	if ( ! ghcrRepo ) {
@@ -122,7 +137,7 @@ function readGutenbergConfig() {
 
 	const isMutable = ! SHA_PATTERN.test( ref );
 
-	return { ref, ghcrRepo, isMutable };
+	return { ref, digest: digest.toLowerCase(), ghcrRepo, isMutable };
 }
 
 /**
@@ -261,6 +276,7 @@ async function verifyGutenbergVersion() {
 	console.log(
 		`   Ref: ${ ref }${ isMutable ? ' (mutable tag)' : '' }`
 	);
+	console.log( `   Blob digest: ${ config.digest }` );
 
 	let expectedSha;
 	try {
@@ -280,8 +296,10 @@ async function verifyGutenbergVersion() {
 		downloadGutenberg();
 	} else {
 		let installedHash = null;
+		let installedDigest = null;
 		try {
 			installedHash = fs.readFileSync( hashFilePath, 'utf8' ).trim();
+			installedDigest = fs.readFileSync( digestFilePath, 'utf8' ).trim();
 		} catch ( error ) {
 			const err = /** @type {NodeJS.ErrnoException} */ ( error );
 			if ( err.code !== 'ENOENT' ) {
@@ -290,33 +308,41 @@ async function verifyGutenbergVersion() {
 			}
 		}
 
-		if ( installedHash === null ) {
-			console.log( 'ℹ️  Hash file not found. Downloading expected version...' );
+		if ( installedHash === null || installedDigest === null ) {
+			console.log( 'ℹ️  Version lock file not found. Downloading expected version...' );
 			downloadGutenberg();
 		} else if ( installedHash !== expectedSha ) {
 			console.log( `ℹ️  Hash mismatch (found ${ installedHash }, expected ${ expectedSha }). Downloading expected version...` );
 			downloadGutenberg();
+		} else if ( installedDigest !== config.digest ) {
+			console.log( `ℹ️  Digest mismatch (found ${ installedDigest }, expected ${ config.digest }). Downloading expected version...` );
+			downloadGutenberg();
 		}
 	}
 
-	// Final verification — confirms the download (if any) produced the correct version.
+	// Final verification — confirms the download (if any) produced the locked artifact.
 	try {
 		const installedHash = fs.readFileSync( hashFilePath, 'utf8' ).trim();
+		const installedDigest = fs.readFileSync( digestFilePath, 'utf8' ).trim();
 		if ( installedHash !== expectedSha ) {
 			console.error( `❌ SHA mismatch after download: expected ${ expectedSha } but found ${ installedHash }.` );
+			process.exit( 1 );
+		}
+		if ( installedDigest !== config.digest ) {
+			console.error( `❌ Digest mismatch after download: expected ${ config.digest } but found ${ installedDigest }.` );
 			process.exit( 1 );
 		}
 	} catch ( error ) {
 		const err = /** @type {NodeJS.ErrnoException} */ ( error );
 		if ( err.code === 'ENOENT' ) {
-			console.error( '❌ .gutenberg-hash not found after download. This is unexpected.' );
+			console.error( '❌ Gutenberg version lock file not found after download. This is unexpected.' );
 		} else {
 			console.error( `❌ ${ err.message }` );
 		}
 		process.exit( 1 );
 	}
 
-	console.log( '✅ Version verified' );
+	console.log( '✅ Version and artifact digest verified' );
 }
 
 module.exports = {

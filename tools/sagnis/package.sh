@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+VERSION="${1:-test}"
+BUILD_DIR="${BUILD_DIR:-${ROOT_DIR}/build}"
+DIST_DIR="${DIST_DIR:-${ROOT_DIR}/dist}"
+BUILD_DIR="${BUILD_DIR%/}"
+
+if [[ ! "${VERSION}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+	echo "Package version may contain only letters, numbers, dots, underscores, and hyphens." >&2
+	exit 1
+fi
+
+for command in zip unzip; do
+	if ! command -v "${command}" >/dev/null 2>&1; then
+		echo "Required command not found: ${command}" >&2
+		exit 1
+	fi
+done
+
+required_files=(
+	"index.php"
+	"wp-config-sample.php"
+	"wp-admin/install.php"
+	"wp-includes/version.php"
+)
+
+for file in "${required_files[@]}"; do
+	if [[ ! -f "${BUILD_DIR}/${file}" ]]; then
+		echo "Build output is missing ${file}. Run 'npm run build' first." >&2
+		exit 1
+	fi
+done
+
+if [[ ! -d "${BUILD_DIR}/wp-content" ]]; then
+	echo "Build output is missing wp-content. Run 'npm run build' first." >&2
+	exit 1
+fi
+
+if grep -Eq "^\$wp_version = '[^']*-src';" "${BUILD_DIR}/wp-includes/version.php"; then
+	echo "The build still contains a development -src version." >&2
+	exit 1
+fi
+
+mkdir -p "${DIST_DIR}"
+DIST_DIR="$(cd "${DIST_DIR}" && pwd)"
+ARCHIVE_NAME="sagnis-${VERSION}.zip"
+ARCHIVE_PATH="${DIST_DIR}/${ARCHIVE_NAME}"
+CHECKSUM_PATH="${ARCHIVE_PATH}.sha256"
+
+STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sagnis-package.XXXXXX")"
+trap 'rm -rf "${STAGING_DIR}"' EXIT
+
+rm -f "${ARCHIVE_PATH}" "${CHECKSUM_PATH}"
+cp -R "${BUILD_DIR}" "${STAGING_DIR}/wordpress"
+
+(
+	cd "${STAGING_DIR}"
+	zip -q -r "${ARCHIVE_PATH}" wordpress
+)
+
+unzip -tq "${ARCHIVE_PATH}"
+unzip -Z1 "${ARCHIVE_PATH}" | grep '^wordpress/wp-includes/version.php$' >/dev/null
+
+OUTSIDE_ENTRIES="$(unzip -Z1 "${ARCHIVE_PATH}" | grep -Ev '^wordpress(/|$)' || true)"
+if [[ -n "${OUTSIDE_ENTRIES}" ]]; then
+	echo "Archive contains files outside its top-level wordpress/ directory." >&2
+	exit 1
+fi
+
+if command -v sha256sum >/dev/null 2>&1; then
+	(
+		cd "${DIST_DIR}"
+		sha256sum "${ARCHIVE_NAME}" >"${ARCHIVE_NAME}.sha256"
+		sha256sum -c "${ARCHIVE_NAME}.sha256"
+	)
+else
+	(
+		cd "${DIST_DIR}"
+		shasum -a 256 "${ARCHIVE_NAME}" >"${ARCHIVE_NAME}.sha256"
+		shasum -a 256 -c "${ARCHIVE_NAME}.sha256"
+	)
+fi
+
+echo "Created ${ARCHIVE_PATH}"
+echo "Created ${CHECKSUM_PATH}"
