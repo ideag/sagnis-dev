@@ -1,6 +1,6 @@
 # Sagnis development
 
-This repository contains the Sagnis-owned WordPress 7.2.0 baseline and packaging automation. See [SAGNIS.md](SAGNIS.md) for the dependency model, local build instructions, test ZIP packaging, CI, and release gate.
+This repository contains the Sagnis-owned WordPress 7.2.0 baseline and packaging automation. See [SAGNIS.md](SAGNIS.md) for the dependency model, local build instructions, test ZIP packaging, CI, and release gate. The vector and raster brand asset library is in [branding/](branding/README.md).
 
 The remainder of this file is the upstream WordPress development documentation retained for contributors.
 

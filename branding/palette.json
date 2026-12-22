@@ -1,0 +1,19 @@
+{
+  "name": "Sagnis Earth",
+  "version": "1.0.0-beta.1",
+  "colors": {
+    "forest": "#2F5D3A",
+    "moss": "#6F8F57",
+    "bark": "#5A3E2B",
+    "earth": "#3D2D22",
+    "cream": "#F5F1E8",
+    "white": "#FFFFFF"
+  },
+  "usage": {
+    "primary": "forest",
+    "secondary": "bark",
+    "accent": "moss",
+    "surface": "cream",
+    "darkText": "earth"
+  }
+}
