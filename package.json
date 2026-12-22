@@ -19,12 +19,12 @@
 		"runtime": {
 			"name": "node",
 			"version": ">=24.18.0"
-		},
+	},
 		"packageManager": {
 			"name": "npm",
 			"version": ">=11.16.0",
 			"onFail": "error"
-		}
+	}
 	},
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -167,5 +167,7 @@
 		"brand:verify": "node branding/verify-assets.mjs",
 		"patches:apply": "bash tools/sagnis/patches.sh apply",
 		"patches:verify": "bash tools/sagnis/patches.sh verify",
-		"test:sagnis": "node branding/verify-assets.mjs && bash tools/sagnis/patches.sh verify && php tests/sagnis/brand-tests.php && php tests/sagnis/admin-color-tests.php && php tests/sagnis/issue11-tests.php && php tests/sagnis/issue13-tests.php && php tests/sagnis/issue22-tests.php && php tests/sagnis/issue41-tests.php && php tests/sagnis/issue43-tests.php"	}
+		"patches:check-apply": "bash tools/sagnis/patches.sh check-apply",
+		"test:sagnis": "node branding/verify-assets.mjs && bash tools/sagnis/patches.sh verify && php tests/sagnis/brand-tests.php && php tests/sagnis/admin-color-tests.php && php tests/sagnis/issue11-tests.php && php tests/sagnis/issue13-tests.php && php tests/sagnis/issue22-tests.php && php tests/sagnis/issue41-tests.php && php tests/sagnis/issue43-tests.php && php tests/sagnis/bootstrap-v1-tests.php"
+	}
 }

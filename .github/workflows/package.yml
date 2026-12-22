@@ -41,6 +41,19 @@ jobs:
       - name: Verify brand assets and core patches
         run: npm run test:sagnis
 
+      - name: Checkout pristine WordPress 7.2.0 baseline for patch forward-apply check
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: WordPress/wordpress-develop
+          ref: 790d8bafc313b3d151e7bb8f0e87749a56c2038e
+          path: baseline-wordpress
+          sparse-checkout: src
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify core patches forward-apply to pristine upstream baseline
+        run: bash tools/sagnis/patches.sh check-apply baseline-wordpress --exact
+
       - name: Read Gutenberg lock
         id: gutenberg
         run: |
