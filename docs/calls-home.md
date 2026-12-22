@@ -109,3 +109,15 @@ WordPress.org is not the only external destination inherited from upstream WordP
 - **GitHub Releases (manual core updates)**: downloading a verified Sagnis core release ZIP manually connects the administrator's browser (or server if downloaded via CLI) to GitHub and its CDN — never automatic in the beta.
 
 `src/wp-admin/sagnis/privacy.php` registers a Sagnis section in the Suggested Privacy Policy Content alongside core's section summarizing core-update, plugin/theme-update, GitHub download, and third-party privacy implications.
+
+## Sagnis core release checks to GitHub (not WordPress.org)
+
+Implemented in `src/wp-includes/sagnis/release-check.php` (issue #22):
+
+- Sagnis never queries `api.wordpress.org/core/version-check` (still blocked in `core-updates.php`) and never populates WordPress core `update_core` offers, so upstream WordPress cannot be offered or auto-installed.
+- To show Sagnis release availability on `update-core.php`, an administrator with `update_core` capability triggers a cached site-transient check (`sagnis_github_core_releases`) against `GET https://api.github.com/repos/sagnis/sagnis-dev/releases?per_page=10` (configurable via `SAGNIS_UPDATE_REPO` constant or `sagnis.update_repo` filter). It never uses `/releases/latest` (which omits prereleases).
+- On a cache miss for a newer/selectable release with a `.zip.sha256` asset, Sagnis also fetches that small checksum file from its GitHub release asset URL to display the published SHA-256 hex digest.
+- **Data sent:** `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, and `User-Agent: SagnisReleaseCheck/<sagnis_version()>` (no site URL). Standard server connection metadata (such as server IP address) is processed by GitHub.
+- **Timeout and caching:** HTTP timeout 5 seconds (`sagnis.update_http_timeout` filter). Successes cached 12 hours; 404/403/timeout/invalid-JSON/no-ZIP results cached 20 minutes (`sagnis.update_cache_ttl` filter). `update-core.php?force-check=1` (core's "Check again" link) clears the Sagnis transient so the next card render checks fresh.
+- **Offline / strict privacy opt-out:** `add_filter( 'sagnis.disable_release_check', '__return_true' );` prevents all outbound GitHub release-check HTTP requests and displays the installed Sagnis version with a link to GitHub Releases.
+- **Manual install only:** the card links directly to GitHub release notes, the `sagnis-<version>.zip` asset, and checksum info; it never renders a WordPress core upgrader form and never downloads or installs packages itself. Dashboard notices read cache only (zero HTTP on dashboard loads) and appear only when a newer Sagnis release is confirmed.

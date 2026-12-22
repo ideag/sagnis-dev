@@ -109,6 +109,8 @@ The pre-release core-update policy disables WordPress.org core version-check req
 
 The remaining outbound WordPress.org connections, the data they send, and the eliminated calls-home endpoints are documented in [`docs/calls-home.md`](docs/calls-home.md).
 
+GitHub Releases version checks (#22, `src/wp-includes/sagnis/release-check.php`) query `api.github.com` (`/releases?per_page=10`, cached 12 hours on success and 20 minutes on errors/no release) for Sagnis versions compared only against `sagnis_version()`. They never populate WordPress.org `update_core` offers and display a manual download card (ZIP, release notes, SHA-256 checksum, manual steps) with a graceful fallback to the installed Sagnis version when GitHub is unreachable, rate-limited, private, or has no matching ZIP asset. Set the `sagnis.disable_release_check` filter to `true` to disable outbound GitHub release checks.
+
 ### Bundled plugins
 
 The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.php` is removed and excluded from `Gruntfile.js` build lists, with build/ZIP checks rejecting any `hello.php` plugin file. Akismet is not tracked in `src/wp-content/plugins/` and is not produced by the standard build, so `build/wp-content/plugins/` contains only `index.php`. Bundled themes remain unmodified for the MVP. Core's internal special-case handling for `hello.php` (text domain and `hello-dolly` slug lookup) is retained only for compatibility if an administrator installs Hello Dolly manually.

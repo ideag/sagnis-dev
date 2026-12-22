@@ -37,6 +37,7 @@ required_files=(
 	"wp-admin/sagnis/about.php"
 	"wp-admin/sagnis/info-pages.php"
 	"wp-includes/sagnis/color-scheme.php"
+	"wp-includes/sagnis/release-check.php"
 	"wp-admin/sagnis/assets/color-scheme/colors.css"
 	"wp-admin/sagnis/assets/color-scheme/colors.min.css"
 	"wp-admin/sagnis/assets/color-scheme/colors-rtl.min.css"
