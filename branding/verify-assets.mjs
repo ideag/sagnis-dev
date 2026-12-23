@@ -138,7 +138,7 @@ for (const relative of [...mm.brandingSvgs, ...mm.runtimeSvgs]) {
 	const dValues = [...svg.matchAll(/\bd="([^"]+)"/g)].map((m) => m[1]);
 	const totalPathChars = dValues.reduce((sum, d) => sum + d.length, 0);
 	assert.ok(
-		totalPathChars > 50 && totalPathChars < 2000,
+		totalPathChars > 1000 && totalPathChars < 15000,
 		`${relative} path geometry is not a simplified micro-mark (${totalPathChars} chars)`
 	);
 

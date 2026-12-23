@@ -32,21 +32,23 @@ of these files.
 
 Downscaling the 43 KB reference trace to 16–32 px produces faint gray hairlines
 that vanish on dark browser chrome. `branding/svg/sagnis-*.svg` micro-marks are a
-**separate, purpose-designed simplified silhouette** for small sizes (16, 20,
+**separate, purpose-designed simplified branching tree mark** for small sizes (16, 20,
 24, 32, and 48 CSS px):
 
-- **Geometry:** a bold, wide 3-bough crown (left bough shoulder, central leader
-  crown, right bough shoulder — echoing the reference tree's goblet branching
-  and leafy canopy proportions) with clean open under-canopy negative space on
-  either side of a sturdy, flared trunk. No fine twigs, hairline roots, or grass
-  blades. The tree sits on a `0 0 32 32` viewBox with snug margins, and trunk
-  waist/foot coordinates align to integer pixel boundaries at 16 and 32 px.
+- **Geometry:** a simplified interpretation of the reference tree's signature
+  structure — open twin-bough limbs rising from the ground with negative-space
+  windows beneath outward branches, nine simplified almond leaves at branch
+  tips, a wide horizontal ground line, and four primary roots that fork outward
+  into secondary rootlets below ground (not a solid round lollipop canopy and
+  not hairline root spokes). Strokes and leaf transforms are pre-baked into
+  filled outline subpaths (`fill-rule="nonzero"`, consistent winding) on a
+  `0 0 32 32` viewBox so SVG and the pure-Node PNG rasterizer match exactly.
 - **Favicon tile:** a solid warm cream `#F5F1E8` rounded-square tile
   (`rx=7` on the 32-unit grid, i.e. 3.5 px at 16 px) with a forest green
   `#2F5D3A` tree. The tile gives strong edge contrast on **both** light and dark
   browser tab bars and bookmarks bars; internal tree-to-tile contrast is
   **6.78:1** (≥ 4.5:1 WCAG AA).
-- **Admin bar mark:** the same simplified tree silhouette in white `#FFFFFF` on
+- **Admin bar mark:** the same simplified branching tree in white `#FFFFFF` on
   a transparent background for the dark `#3D2D22` (`earth`) admin bar, where
   contrast is **13.15:1** (and 7.64:1 on `#2F5D3A` forest hover surfaces). It is
   displayed at 24×24 CSS px in `#wp-admin-bar-wp-logo` and reads distinctly next
