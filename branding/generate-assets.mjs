@@ -250,6 +250,21 @@ if (!svgOnly) {
 	}
 }
 
+// Mirror Sagnis micro-mark/logo brand assets into the built-in 'sagnis' branding theme folder
+// under wp-content/sagnis/branding/sagnis/ so the built-in theme directory holds its own assets.
+const builtinThemeDir = path.join(repoRoot, 'src', 'wp-content', 'sagnis', 'branding', 'sagnis');
+if (fs.existsSync(builtinThemeDir)) {
+	for (const [srcRel, destName] of [
+		['src/wp-includes/sagnis/assets/sagnis-logo.svg', 'logo.svg'],
+		['src/wp-includes/sagnis/assets/sagnis-logo-white.svg', 'logo-white.svg'],
+		['src/wp-includes/sagnis/assets/sagnis-admin-mark.svg', 'admin-mark.svg'],
+		['src/wp-includes/sagnis/assets/sagnis-favicon.svg', 'favicon.svg'],
+	]) {
+		const from = path.join(repoRoot, srcRel);
+		if (fs.existsSync(from)) fs.copyFileSync(from, path.join(builtinThemeDir, destName));
+	}
+}
+
 const canonicalFiles = assets.map(([file]) => `branding/svg/${file}`);
 const microMarkBrandingSvgs = [
 	'branding/svg/sagnis-favicon.svg',

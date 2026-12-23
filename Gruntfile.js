@@ -37,6 +37,7 @@ module.exports = function(grunt) {
 			'wp-content/themes/ipsum/**',
 			'wp-content/plugins/index.php',
 			'wp-content/plugins/akismet/**',
+			'wp-content/sagnis/**', // Sagnis branding themes and end-user theme directories.
 			'!wp-content/themes/twenty*/node_modules/**',
 			'!wp-content/themes/ipsum/node_modules/**',
 		],

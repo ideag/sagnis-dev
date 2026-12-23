@@ -13,6 +13,8 @@ if ( ! defined( 'SAGNIS_VERSION' ) ) {
 	define( 'SAGNIS_VERSION', '1.0.0-alpha.1' );
 }
 
+require_once __DIR__ . '/branding-themes.php';
+
 /**
  * Returns the Sagnis distribution version.
  *

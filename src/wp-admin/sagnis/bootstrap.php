@@ -15,6 +15,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string $hook_suffix Current admin page hook suffix.
  */
 function sagnis_admin_enqueue_styles( $hook_suffix ) {
+	unset( $hook_suffix );
+	if ( sagnis_branding_is_stock() ) {
+		// Stock theme uses core admin styles without Sagnis CSS overrides.
+		return;
+	}
 	wp_enqueue_style(
 		'sagnis-admin',
 		sagnis_admin_asset_url( 'admin.css' ),
@@ -29,6 +34,10 @@ function sagnis_admin_enqueue_styles( $hook_suffix ) {
  * Runs on admin_init so admin-filters.php has already registered core callbacks.
  */
 function sagnis_replace_welcome_panel_hook() {
+	if ( sagnis_branding_is_stock() ) {
+		// Keep core's stock WordPress welcome panel in stock theme.
+		return;
+	}
 	remove_action( 'welcome_panel', 'wp_welcome_panel' );
 	add_action( 'welcome_panel', 'sagnis_render_welcome_panel' );
 }
@@ -41,6 +50,64 @@ function sagnis_replace_welcome_panel_hook() {
  */
 function sagnis_render_welcome_panel() {
 	$compat = sagnis_wordpress_compatibility_version();
+
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme  = sagnis_branding_theme();
+		$brand  = (string) $theme['brand_name'];
+		$tag    = isset( $theme['tagline'] ) && '' !== $theme['tagline'] ? (string) $theme['tagline'] : __( 'Manage your posts and pages, customize your site, and review updates from one place. Core updates are manual so upstream packages never overwrite your installation automatically.' );
+		$accent = isset( $theme['accent_color'] ) && preg_match( '/^#[0-9A-Fa-f]{6}$/', (string) $theme['accent_color'] ) ? (string) $theme['accent_color'] : '';
+		$badge_style = '' !== $accent ? ' style="background-color:' . esc_attr( $accent ) . ';"' : '';
+		?>
+		<div class="sagnis-wp-welcome sagnis-wp-welcome-custom">
+			<div class="sagnis-wp-hero">
+				<div class="sagnis-wp-hero-text">
+					<?php if ( ! empty( $theme['logo_url'] ) ) : ?>
+						<img src="<?php echo esc_url( (string) $theme['logo_url'] ); ?>" alt="<?php echo esc_attr( $brand ); ?>" style="max-height:64px;max-width:240px;width:auto;height:auto;margin-bottom:12px;" />
+					<?php endif; ?>
+					<h2><?php echo esc_html( sprintf( 'Welcome to %s', $brand ) ); ?></h2>
+					<p><?php echo esc_html( $tag ); ?></p>
+					<span class="sagnis-wp-badge"<?php echo $badge_style; ?>><?php echo esc_html( sprintf( 'Release %s · WordPress %s compatibility', sagnis_version(), $compat ) ); ?></span>
+				</div>
+			</div>
+
+			<div class="sagnis-wp-grid">
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Get started' ); ?></h3>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>"><?php esc_html_e( 'Customize your site' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>"><?php esc_html_e( 'Set up navigation menus' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>"><?php esc_html_e( 'Review site settings' ); ?></a></li>
+					</ul>
+				</div>
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Create content' ); ?></h3>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'post-new.php' ) ); ?>"><?php esc_html_e( 'Write a new post' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=page' ) ); ?>"><?php esc_html_e( 'Add a page' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'edit-comments.php' ) ); ?>"><?php esc_html_e( 'Moderate comments' ); ?></a></li>
+					</ul>
+				</div>
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Updates &amp; maintenance' ); ?></h3>
+					<p class="sagnis-wp-card-note"><?php esc_html_e( 'Core updates are installed manually. Plugin and theme updates are managed on the Updates screen.' ); ?></p>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Updates screen' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>"><?php esc_html_e( 'Installed plugins' ); ?></a></li>
+					</ul>
+				</div>
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Site information' ); ?></h3>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'about.php' ) ); ?>"><?php esc_html_e( 'About' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>"><?php esc_html_e( 'Credits' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>"><?php esc_html_e( 'Freedoms and License' ); ?></a></li>
+					</ul>
+				</div>
+			</div>
+		</div>
+		<?php
+		return;
+	}
 	?>
 	<div class="sagnis-wp-welcome">
 		<div class="sagnis-wp-hero">
@@ -100,6 +167,9 @@ function sagnis_render_welcome_panel() {
  * @return string
  */
 function sagnis_admin_body_class( $classes ) {
+	if ( sagnis_branding_is_stock() ) {
+		return $classes;
+	}
 	return $classes . ' sagnis-admin';
 }
 

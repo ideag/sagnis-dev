@@ -24,6 +24,25 @@ function sagnis_filter_updates_screen_gettext( $translation, $text ) {
 		return $translation;
 	}
 
+	if ( ! sagnis_branding_is_sagnis() ) {
+		// Neutral manual-update labels; keep upstream documentation/support links ($translation)
+		// and %s placeholders untouched rather than substituting Sagnis links.
+		$neutral_map = array(
+			'WordPress Updates' => 'Core Updates',
+			'Current version: %s' => 'WordPress compatibility version: %s',
+			'You have the latest version of WordPress.' => 'Core updates are performed manually using a verified release ZIP.',
+			'An updated version of WordPress is available.' => 'A new release version may be available for manual download from GitHub Releases.',
+			'This site will not receive automatic updates for new versions of WordPress.' => 'Core does not receive automatic updates. Update manually using a verified release ZIP.',
+			'On this screen, you can update to the latest version of WordPress, as well as update your themes, plugins, and translations.' => 'Core is updated manually from a verified release ZIP so WordPress.org packages cannot overwrite it, while plugin and theme updates still run from this screen.',
+			'<strong>WordPress</strong> &mdash; Updating your WordPress installation is a simple one-click procedure: just <strong>click on the &#8220;Update now&#8221; button</strong> when you are notified that a new version is available.' => '<strong>Core</strong> &mdash; Core updates are installed manually by downloading and installing a verified release ZIP from GitHub Releases (check its SHA-256 checksum first). Plugin and theme updates can be run from this screen.',
+			'In most cases, WordPress will automatically apply maintenance and security updates in the background for you.' => 'Automatic core updates are disabled in the background.',
+			'Auto-updates can be enabled or disabled for WordPress major versions and for each individual theme or plugin. Themes or plugins with auto-updates enabled will display the estimated date of the next auto-update. Auto-updates depends on the WP-Cron task scheduling system.' => 'Core auto-updates are disabled and core updates are performed manually with verified release ZIPs. Auto-updates can be enabled per plugin or theme from their respective screens, and are disabled by default on new installs. Auto-updates depend on the WP-Cron task scheduling system.',
+			'Please note: Third-party themes and plugins, or custom code, may override WordPress scheduling.' => 'Please note: Third-party themes and plugins, or custom code, may override scheduled tasks.',
+		);
+
+		return isset( $neutral_map[ $text ] ) ? $neutral_map[ $text ] : $translation;
+	}
+
 	$docs_url = sagnis_docs_url();
 
 	// Keep the single %s placeholder: core passes wp_get_wp_version() (e.g. 7.2) into it.

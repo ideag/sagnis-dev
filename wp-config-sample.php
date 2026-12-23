@@ -91,6 +91,10 @@ define( 'WP_DEBUG', false );
 
 
 
+// Sagnis branding theme: 'sagnis' (default), 'stock' (normal WordPress look with accurate versions), or a custom folder slug
+// from wp-content/sagnis/branding/<slug>/ containing theme.json and its assets. See wp-content/sagnis/branding/README.md.
+// define( 'SAGNIS_BRANDING_MODE', 'stock' );
+
 /* That's all, stop editing! Happy publishing. */
 
 /** Absolute path to the WordPress directory. */

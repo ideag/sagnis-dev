@@ -28,6 +28,15 @@ function sagnis_should_replace_about_body( $replaced ) {
 function sagnis_render_about_body() {
 	$sagnis_version = sagnis_version();
 	$wp_compat      = sagnis_wordpress_compatibility_version();
+
+	if ( sagnis_branding_is_stock() ) {
+		sagnis_render_stock_about_body( $sagnis_version, $wp_compat );
+		return;
+	}
+	if ( ! sagnis_branding_is_sagnis() ) {
+		sagnis_render_custom_about_body( sagnis_branding_theme(), $sagnis_version, $wp_compat );
+		return;
+	}
 	?>
 	<div class="wrap about__container sagnis-about">
 		<div class="about__header">
@@ -223,6 +232,173 @@ function sagnis_render_about_body() {
 }
 
 /**
+ * Renders a stock-looking WordPress About layout with local markup and accurate versions.
+ *
+ * Uses core about.css classes without Sagnis promo classes, loads zero external
+ * s.w.org images, and reports both release and WordPress compatibility versions
+ * plus Sagnis's functional core-update policy differences.
+ *
+ * @param string $release_version Installed release version.
+ * @param string $wp_compat       WordPress compatibility version.
+ */
+function sagnis_render_stock_about_body( $release_version, $wp_compat ) {
+	$license_url = function_exists( 'home_url' ) ? home_url( '/license.txt' ) : '../license.txt';
+	?>
+	<div class="wrap about__container">
+		<div class="about__header">
+			<div class="about__header-title">
+				<h1><?php esc_html_e( 'About WordPress' ); ?></h1>
+			</div>
+			<p class="about-text">
+				<?php echo esc_html( sprintf( 'Release version %1$s · WordPress compatibility version %2$s', $release_version, $wp_compat ) ); ?>
+			</p>
+		</div>
+
+		<nav class="about__header-navigation nav-tab-wrapper wp-clearfix" aria-label="<?php esc_attr_e( 'Secondary menu' ); ?>">
+			<a href="<?php echo esc_url( admin_url( 'about.php' ) ); ?>" class="nav-tab nav-tab-active" aria-current="page"><?php esc_html_e( 'About' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Credits' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Freedoms' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'privacy.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Privacy' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'contribute.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Get Involved' ); ?></a>
+		</nav>
+
+		<div class="about__section has-2-columns">
+			<div class="column has-subtle-background-color">
+				<h2><?php esc_html_e( 'Version information' ); ?></h2>
+				<p>
+					<?php echo esc_html( sprintf( 'Installed release version: %s', $release_version ) ); ?><br />
+					<?php echo esc_html( sprintf( 'WordPress compatibility version: %s', $wp_compat ) ); ?>
+				</p>
+				<p>
+					<?php esc_html_e( 'This installation runs on a WordPress-compatible core with its own release version and update policy. Core updates are installed manually from verified release ZIPs rather than through WordPress.org automatic core replacement.' ); ?>
+				</p>
+				<p><a class="button" href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Updates Screen' ); ?></a></p>
+			</div>
+			<div class="column has-subtle-background-color">
+				<h2><?php esc_html_e( 'Functional differences' ); ?></h2>
+				<ul>
+					<li><?php esc_html_e( 'WordPress.org core replacement updates and automatic core updates are disabled so upstream packages cannot overwrite this distribution.' ); ?></li>
+					<li><?php esc_html_e( 'Outbound requests to WordPress.org are minimized, with no site URL in User-Agent headers and minimized plugin/theme update-check fields.' ); ?></li>
+					<li><?php esc_html_e( 'Plugins and themes from WordPress.org keep their own names, branding, and update behavior.' ); ?></li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="about__section has-2-columns">
+			<div class="column has-subtle-background-color">
+				<h2><?php esc_html_e( 'License and attribution' ); ?></h2>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: WordPress.org URL. */
+						wp_kses_post( __( 'Built on <a href="%s">WordPress</a>, free software released under the terms of the GNU General Public License (GPL), version 2 or (at your option) any later version. WordPress is a registered trademark of the WordPress Foundation.' ) ),
+						esc_url( 'https://wordpress.org/' )
+					);
+					?>
+				</p>
+				<p>
+					<a href="<?php echo esc_url( $license_url ); ?>"><?php esc_html_e( 'license.txt' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>"><?php esc_html_e( 'Credits' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>"><?php esc_html_e( 'Freedoms and License' ); ?></a>
+				</p>
+			</div>
+			<div class="column">
+				<h2><?php esc_html_e( 'Compatibility' ); ?></h2>
+				<p><?php esc_html_e( 'Standard WordPress hooks, APIs, blocks, and themes work normally. Upstream PHP version reporting remains intact for plugin and theme compatibility.' ); ?></p>
+			</div>
+		</div>
+
+		<div class="return-to-dashboard">
+			<a href="<?php echo esc_url( self_admin_url() ); ?>"><?php esc_html_e( 'Go to Dashboard' ); ?></a>
+		</div>
+	</div>
+	<?php
+}
+
+/**
+ * Renders a custom end-user brand About page from its theme directory manifest.
+ *
+ * Uses only custom theme branding values and local links; never displays Sagnis
+ * logos or Sagnis project links, and never loads stock upstream About bodies.
+ *
+ * @param array  $theme           Validated theme data array.
+ * @param string $release_version Installed release version.
+ * @param string $wp_compat       WordPress compatibility version.
+ */
+function sagnis_render_custom_about_body( $theme, $release_version, $wp_compat ) {
+	$license_url = function_exists( 'home_url' ) ? home_url( '/license.txt' ) : '../license.txt';
+	$brand       = isset( $theme['brand_name'] ) ? (string) $theme['brand_name'] : sagnis_branding_site_name();
+	$logo        = isset( $theme['logo_url'] ) ? (string) $theme['logo_url'] : '';
+	$tagline     = isset( $theme['tagline'] ) ? (string) $theme['tagline'] : '';
+	$link_url    = isset( $theme['link_url'] ) ? (string) $theme['link_url'] : '';
+	$accent      = isset( $theme['accent_color'] ) && preg_match( '/^#[0-9A-Fa-f]{6}$/', (string) $theme['accent_color'] ) ? (string) $theme['accent_color'] : '';
+	?>
+	<div class="wrap about__container sagnis-about">
+		<div class="about__header">
+			<div class="about__header-title">
+				<h1><?php echo esc_html( $brand ); ?></h1>
+			</div>
+			<?php if ( '' !== $tagline ) : ?>
+				<p class="sagnis-about-tagline"><?php echo esc_html( $tagline ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<nav class="about__header-navigation nav-tab-wrapper wp-clearfix" aria-label="<?php esc_attr_e( 'Secondary menu' ); ?>">
+			<a href="<?php echo esc_url( admin_url( 'about.php' ) ); ?>" class="nav-tab nav-tab-active" aria-current="page"><?php esc_html_e( 'About' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Credits' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Freedoms' ); ?></a>
+		</nav>
+
+		<div class="about__section has-2-columns">
+			<div class="column has-subtle-background-color">
+				<?php if ( '' !== $logo ) : ?>
+					<p><img src="<?php echo esc_url( $logo ); ?>" alt="<?php echo esc_attr( $brand ); ?>" style="max-width:220px;max-height:120px;width:auto;height:auto;display:block;" /></p>
+				<?php endif; ?>
+				<h3><?php esc_html_e( 'Version overview' ); ?></h3>
+				<p>
+					<?php echo esc_html( sprintf( 'Installed release version: %s', $release_version ) ); ?><br />
+					<?php echo esc_html( sprintf( 'WordPress compatibility version: %s', $wp_compat ) ); ?>
+				</p>
+				<p><?php esc_html_e( 'Core updates are installed manually from verified release ZIPs so upstream WordPress.org packages cannot overwrite this installation.' ); ?></p>
+				<p>
+					<a class="button button-primary"<?php if ( '' !== $accent ) : ?> style="background-color:<?php echo esc_attr( $accent ); ?>;border-color:<?php echo esc_attr( $accent ); ?>;"<?php endif; ?> href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Updates Screen' ); ?></a>
+					<?php if ( '' !== $link_url ) : ?>
+						<a class="button" href="<?php echo esc_url( $link_url ); ?>"><?php echo esc_html( $brand ); ?></a>
+					<?php endif; ?>
+				</p>
+			</div>
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'License and attribution' ); ?></h3>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: WordPress.org URL. */
+						wp_kses_post( __( 'Built on <a href="%s">WordPress</a>, free software released under the terms of the GNU General Public License (GPL), version 2 or (at your option) any later version. WordPress is a registered trademark of the WordPress Foundation.' ) ),
+						esc_url( 'https://wordpress.org/' )
+					);
+					?>
+				</p>
+				<p><?php esc_html_e( 'Upstream contributor credits, copyright notices, and license terms remain attributed to their original authors.' ); ?></p>
+				<p>
+					<a href="<?php echo esc_url( $license_url ); ?>"><?php esc_html_e( 'license.txt' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>"><?php esc_html_e( 'Credits' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>"><?php esc_html_e( 'Freedoms and License' ); ?></a>
+				</p>
+			</div>
+		</div>
+
+		<div class="return-to-dashboard">
+			<a href="<?php echo esc_url( self_admin_url() ); ?>"><?php esc_html_e( 'Go to Dashboard' ); ?></a>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Aligns the first About-nav tab label on Credits and Freedoms with About Sagnis.
  *
  * Core labels its link to about.php "What's New" on those two screens, while
@@ -241,7 +417,13 @@ function sagnis_filter_about_nav_gettext( $translation, $text ) {
 	}
 
 	if ( in_array( sagnis_current_script_basename(), array( 'credits.php', 'freedoms.php' ), true ) ) {
-		return 'About Sagnis';
+		if ( sagnis_branding_is_sagnis() ) {
+			return 'About Sagnis';
+		}
+		if ( sagnis_branding_is_stock() ) {
+			return $translation;
+		}
+		return 'About';
 	}
 
 	return $translation;

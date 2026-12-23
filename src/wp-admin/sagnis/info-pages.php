@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return true
  */
 function sagnis_should_replace_about_privacy_body() {
-	return true;
+	return sagnis_branding_is_sagnis();
 }
 
 /**
@@ -26,7 +26,7 @@ function sagnis_should_replace_about_privacy_body() {
  * @return true
  */
 function sagnis_should_replace_about_contribute_body() {
-	return true;
+	return sagnis_branding_is_sagnis();
 }
 
 /**
