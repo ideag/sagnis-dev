@@ -49,7 +49,7 @@ function sagnis_render_welcome_panel() {
 			</div>
 			<div class="sagnis-wp-hero-text">
 				<h2><?php esc_html_e( 'Welcome to Sagnis!' ); ?></h2>
-				<p>Sagnis brings a calm, earthy identity to familiar publishing tools, fully compatible with the WordPress plugin and theme ecosystem.</p>
+				<p>Sagnis is an enhancement layer on top of WordPress Core — quieter background behavior, fewer unnecessary calls home, and controlled manual core updates, fully compatible with the WordPress plugin and theme ecosystem.</p>
 				<span class="sagnis-wp-badge">Sagnis <?php echo esc_html( sagnis_version() ); ?> &middot; WordPress <?php echo esc_html( $compat ); ?> compatibility</span>
 			</div>
 		</div>
@@ -82,6 +82,7 @@ function sagnis_render_welcome_panel() {
 			<div class="sagnis-wp-card">
 				<h3>Sagnis resources</h3>
 				<ul>
+					<li><a href="<?php echo esc_url( admin_url( 'about.php' ) ); ?>">About Sagnis</a></li>
 					<li><a href="<?php echo esc_url( sagnis_docs_url() ); ?>" target="_blank" rel="noopener noreferrer">Documentation</a></li>
 					<li><a href="<?php echo esc_url( sagnis_home_url() ); ?>" target="_blank" rel="noopener noreferrer">Sagnis website</a></li>
 					<li><a href="<?php echo esc_url( sagnis_support_url() ); ?>" target="_blank" rel="noopener noreferrer">Support and issues</a></li>

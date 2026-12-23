@@ -34,7 +34,7 @@ function sagnis_render_about_body() {
 			<div class="about__header-title">
 				<h1><?php echo esc_html__( 'About Sagnis' ); ?></h1>
 			</div>
-			<p class="sagnis-about-tagline"><?php esc_html_e( 'An open-source publishing platform built on WordPress.' ); ?></p>
+			<p class="sagnis-about-tagline"><?php esc_html_e( 'An enhancement layer on top of WordPress Core.' ); ?></p>
 		</div>
 
 		<nav class="about__header-navigation nav-tab-wrapper wp-clearfix" aria-label="<?php esc_attr_e( 'Secondary menu' ); ?>">
@@ -49,13 +49,17 @@ function sagnis_render_about_body() {
 			<div class="column is-vertically-aligned-center is-left-padding-zero">
 				<h2><?php echo esc_html( sprintf( 'Welcome to Sagnis %s', $sagnis_version ) ); ?></h2>
 				<p class="is-subheading">
-					<?php esc_html_e( 'Sagnis brings a calm, earthy identity to your publishing dashboard while staying compatible with the WordPress ecosystem.' ); ?>
+					<?php esc_html_e( 'Sagnis is an enhancement layer on top of WordPress Core, shipped as a complete, tested WordPress-compatible release — not just a skin and not a divergent fork.' ); ?>
+				</p>
+				<p>
+					<?php esc_html_e( 'Hooks and filters are used wherever they suffice; a small number of reviewed patches cover only what plugins cannot cleanly reach. That lets Sagnis improve WordPress from installation and login onward while staying compatible with the broader WordPress ecosystem.' ); ?>
 				</p>
 				<p>
 					<?php
 					printf(
-						/* translators: %s: WordPress compatibility version. */
-						esc_html__( 'This alpha release runs on WordPress %s compatibility and is published under the GPL, with full upstream licensing and contributor attribution preserved.' ),
+						/* translators: 1: Sagnis release version, 2: WordPress compatibility version. */
+						esc_html__( 'Version %1$s is free software under the GPL, built on WordPress %2$s compatibility.' ),
+						esc_html( $sagnis_version ),
 						esc_html( $wp_compat )
 					);
 					?>
@@ -70,28 +74,105 @@ function sagnis_render_about_body() {
 
 		<div class="about__section has-2-columns">
 			<div class="column has-subtle-background-color">
-				<h3><?php esc_html_e( 'Sagnis identity, familiar tools' ); ?></h3>
+				<h3><?php esc_html_e( 'Removal is an enhancement' ); ?></h3>
 				<p>
-					<?php esc_html_e( 'Login, installation, admin branding, icons, and dashboard identity use Sagnis marks and an earthy green and brown palette. Hooks, REST routes, APIs, and admin capabilities keep their standard names so your plugins and themes continue to work.' ); ?>
+					<?php esc_html_e( 'Removing clutter makes room for future Sagnis features and cuts background work, page overhead, and cron requests. Today Sagnis ships without:' ); ?>
 				</p>
+				<ul>
+					<li><?php esc_html_e( 'The dashboard Events and News widget and its WordPress.org RSS fetches.' ); ?></li>
+					<li><?php esc_html_e( 'Browser-nag notices and remote Serve Happy PHP pings (replaced by a local check).' ); ?></li>
+					<li><?php esc_html_e( 'Hello Dolly and background core checksum lookups.' ); ?></li>
+				</ul>
 			</div>
 			<div class="column has-subtle-background-color">
-				<h3><?php esc_html_e( 'Built to stay compatible' ); ?></h3>
+				<h3><?php esc_html_e( 'Fewer unnecessary calls home' ); ?></h3>
 				<p>
-					<?php esc_html_e( 'Sagnis is built on WordPress core and supports the same plugin, theme, block, and developer APIs. Bundled plugins and themes keep their upstream names, content, screenshots, and independent updates.' ); ?>
+					<?php esc_html_e( 'Sagnis reduces outbound data sharing with WordPress.org by design:' ); ?>
+				</p>
+				<ul>
+					<li><?php esc_html_e( 'No site URL in WordPress.org User-Agent strings and no community-events IP or location lookups.' ); ?></li>
+					<li><?php esc_html_e( 'Minimized plugin and theme update checks: Version numbers only, with no active-plugin list or stats telemetry.' ); ?></li>
+					<li><?php esc_html_e( 'Plugins and themes with a non-WordPress.org Update URI are never reported to WordPress.org.' ); ?></li>
+				</ul>
+				<p>
+					<?php esc_html_e( 'To be clear: plugin and theme update checks and downloads still connect to WordPress.org by design so ecosystem updates keep working.' ); ?>
 				</p>
 			</div>
 		</div>
 
 		<div class="about__section has-2-columns">
 			<div class="column has-subtle-background-color">
-				<h3><?php esc_html_e( 'Manual core updates in alpha' ); ?></h3>
+				<h3><?php esc_html_e( 'Controlled core updates and clear versions' ); ?></h3>
 				<p>
-					<?php esc_html_e( 'During alpha, automatic and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. Update core manually by installing a verified Sagnis release ZIP.' ); ?>
+					<?php esc_html_e( 'Sagnis reports its own release version separately from its WordPress compatibility version. Automatic core updates and WordPress.org core version checks are disabled so an upstream package cannot overwrite Sagnis with stock WordPress.' ); ?>
+				</p>
+				<p>
+					<?php esc_html_e( 'In alpha and beta, core updates are manual verified ZIPs from GitHub Releases, checked against published SHA-256 checksums. The Updates screen shows a Sagnis release card with download and checksum links, and falls back to manual release links if GitHub is unreachable.' ); ?>
 				</p>
 				<p>
 					<a class="button button-primary" href="<?php echo esc_url( sagnis_releases_url() ); ?>"><?php esc_html_e( 'Sagnis Releases' ); ?></a>
 					<a class="button" href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Updates Screen' ); ?></a>
+				</p>
+			</div>
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'Core bug fixes ahead of upstream' ); ?></h3>
+				<p>
+					<?php esc_html_e( 'Sagnis can ship fixes for stalled or unsolved WordPress core bugs ahead of upstream release cycles, provided plugin and theme APIs and hooks stay compatible. Fixes and upstream Trac links are tracked under the upstream label.' ); ?>
+				</p>
+				<p>
+					<?php esc_html_e( 'In this build: response guards prevent a fatal error in wp_update_plugins() when a minimized WordPress.org update-check response omits no_update.' ); ?>
+				</p>
+				<p>
+					<a href="<?php echo esc_url( 'https://github.com/sagnis/sagnis-dev/issues?q=label%3Aupstream' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View tracked upstream issues' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'privacy.php' ) ); ?>"><?php esc_html_e( 'Sagnis Privacy details' ); ?></a>
+				</p>
+			</div>
+		</div>
+
+		<div class="about__section has-2-columns">
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'Built to stay compatible' ); ?></h3>
+				<p>
+					<?php esc_html_e( 'Plugins, themes, blocks, standard hooks and APIs, and WXR imports keep working as in WordPress. Bundled WordPress themes are unmodified, and the package currently bundles zero plugins. Plugins and themes from WordPress.org keep their own names, branding, and attribution, and manual plugin and theme updates work normally.' ); ?>
+				</p>
+				<p>
+					<?php esc_html_e( 'A note on appearance: Sagnis has its own name, logo, and default color scheme simply because it ships as its own release package. Modern and the other standard admin color schemes remain selectable in your profile.' ); ?>
+				</p>
+			</div>
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'Current alpha boundaries' ); ?></h3>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: Sagnis release version. */
+						esc_html__( 'Sagnis %s is an early alpha. These are fast-track MVP limits, not permanent product traits:' ),
+						esc_html( $sagnis_version )
+					);
+					?>
+				</p>
+				<ul>
+					<li><?php esc_html_e( 'English-only (en_US) admin UI: core WordPress UI language packs are temporarily disabled for MVP.' ); ?></li>
+					<li><?php esc_html_e( 'Single-site installs by default: WordPress multisite is not yet the underlying platform.' ); ?></li>
+					<li><?php esc_html_e( 'Manual core updates: Sagnis core is updated from verified release ZIPs rather than automatic background updates.' ); ?></li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="about__section has-2-columns">
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'Roadmap direction on the way to 1.0' ); ?></h3>
+				<p>
+					<?php esc_html_e( 'The following directions describe where Sagnis is headed — roadmap plans, not shipped in this alpha:' ); ?>
+				</p>
+				<ul>
+					<li><?php esc_html_e( 'Multisite under the hood (#48): every Sagnis site runs on WordPress multisite underneath as its platform foundation, even when presenting as one site.' ); ?></li>
+					<li><?php esc_html_e( 'Native multilingual content (#49): multiple languages for posts and pages, linked translations, and language URLs built on that multisite foundation — without requiring a multilingual plugin.' ); ?></li>
+					<li><?php esc_html_e( 'Prompt core freshness (#28): policy to rebase onto the latest stable WordPress core releases as soon as possible, including security and maintenance releases.' ); ?></li>
+					<li><?php esc_html_e( 'Ongoing security hardening: for example, a planned Site Health check for hidden administrator accounts or filtered plugin lists (#29, targeted for 1.0).' ); ?></li>
+				</ul>
+				<p>
+					<?php esc_html_e( 'Separately, restoring stock WordPress core UI language packs (targeted for beta.1, #7) restores a native WordPress capability we paused for MVP — it is a limitation being removed, not a new Sagnis feature.' ); ?>
 				</p>
 			</div>
 			<div class="column has-subtle-background-color">
@@ -100,15 +181,21 @@ function sagnis_render_about_body() {
 					<?php
 					printf(
 						/* translators: %s: WordPress.org URL. */
-						wp_kses_post( __( 'Sagnis is a downstream distribution of <a href="%s">WordPress</a>. Credits and license terms remain attributed to their original contributors; see the Credits and Freedoms tabs for upstream details.' ) ),
+						wp_kses_post( __( 'Sagnis is an independent downstream project built on <a href="%s">WordPress</a>. WordPress is free software under the GPL, and upstream contributor credits and license terms remain attributed to their original authors.' ) ),
 						esc_url( 'https://wordpress.org/' )
 					);
 					?>
 				</p>
 				<p>
+					<?php esc_html_e( 'WordPress is a registered trademark of the WordPress Foundation. Sagnis is not endorsed by or affiliated with the WordPress Foundation.' ); ?>
+				</p>
+				<p>
 					<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>"><?php esc_html_e( 'View Contributors' ); ?></a>
 					|
 					<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>"><?php esc_html_e( 'Freedoms and License' ); ?></a>
+				</p>
+				<p>
+					<?php esc_html_e( 'Governance direction (future plan, not active voting rules in alpha): once Sagnis gains traction and a contributor community, we plan contribution-rooted governance — making or influencing decisions will require a track record of being net-positive to the project.' ); ?>
 				</p>
 			</div>
 		</div>
@@ -135,5 +222,31 @@ function sagnis_render_about_body() {
 	<?php
 }
 
+/**
+ * Aligns the first About-nav tab label on Credits and Freedoms with About Sagnis.
+ *
+ * Core labels its link to about.php "What's New" on those two screens, while
+ * Sagnis labels that page "About Sagnis". Scoped to the tab string only so page
+ * headings and other strings stay untouched.
+ *
+ * Never call translation functions inside this gettext callback.
+ *
+ * @param string $translation Translated text.
+ * @param string $text        Original text passed to translation functions.
+ * @return string
+ */
+function sagnis_filter_about_nav_gettext( $translation, $text ) {
+	if ( ! is_string( $text ) || 'What&#8217;s New' !== $text ) {
+		return $translation;
+	}
+
+	if ( in_array( sagnis_current_script_basename(), array( 'credits.php', 'freedoms.php' ), true ) ) {
+		return 'About Sagnis';
+	}
+
+	return $translation;
+}
+
 add_filter( 'sagnis.replace_about_body', 'sagnis_should_replace_about_body' );
 add_action( 'sagnis.render_about_body', 'sagnis_render_about_body' );
+add_filter( 'gettext', 'sagnis_filter_about_nav_gettext', 10, 2 );
