@@ -111,6 +111,38 @@ The remaining outbound WordPress.org connections, the data they send, and the el
 
 GitHub Releases version checks (#22, `src/wp-includes/sagnis/release-check.php`) query `api.github.com` (`/releases?per_page=10`, cached 12 hours on success and 20 minutes on errors/no release) for Sagnis versions compared only against `sagnis_version()`. They never populate WordPress.org `update_core` offers and display a manual download card (ZIP, release notes, SHA-256 checksum, manual steps) with a graceful fallback to the installed Sagnis version when GitHub is unreachable, rate-limited, private, or has no matching ZIP asset. Set the `sagnis.disable_release_check` filter to `true` to disable outbound GitHub release checks.
 
+## White-label mode (`SAGNIS_HIDE_BRANDING`)
+
+Site owners can hide visible Sagnis branding (white-label the admin and login experience) without patching core files by defining a constant in `wp-config.php` before `wp-settings.php` loads (for example next to the other custom constants):
+
+```php
+define( 'SAGNIS_HIDE_BRANDING', true );
+```
+
+A commented example block is also included in the root `wp-config-sample.php` template. Branding is shown normally when the constant is undefined or falsy (`false`).
+
+**Decision helper and filter:** All white-label surfaces check `sagnis_branding_hidden()` in `src/wp-includes/sagnis/brand.php` at render/hook time. It computes `$hidden = (bool) ( defined( 'SAGNIS_HIDE_BRANDING' ) && SAGNIS_HIDE_BRANDING )` and returns `(bool) apply_filters( 'sagnis.branding_hidden', $hidden )`. Use the `sagnis.branding_hidden` filter (per the `sagnis.` hook naming convention) only to override per context if needed; it defaults to the constant value.
+
+### What changes when hidden
+
+- **Login:** logo link points to `home_url( '/' )`, link text is the site name (`blogname`), `<title>` drops the `&#8212; WordPress` / Sagnis suffix, `body.login` gets `login-white-label` so `login.css` renders plain site-name text with `background-image: none` (no broken/empty logo slot), and no Sagnis fallback favicon is emitted. A custom administrator-uploaded site icon is preserved; when no custom icon exists, core fallback favicon links are omitted (`get_site_icon_url` returns `''` for core fallback URLs and the Sagnis SVG favicon hook bails early) so neither a Sagnis nor a stock WordPress logo is forced into the browser tab.
+- **Admin bar:** the `wp-logo` node becomes a plain text `Dashboard` link to `admin_url()` (no `<img>` logo) and Sagnis-branded `about`/`contribute`/`documentation`/`learn`/`support-forums`/`feedback` child nodes are removed (with a neutral fallback when `remove_node` is unavailable).
+- **Titles and footers:** `admin_title` drops the trailing Sagnis/WordPress suffix; `admin_footer_text` is just the site name; `update_footer` is empty; At-a-Glance `update_right_now_text` is `Version %1$s running %2$s theme.`
+- **Generator and mail:** `the_generator` output is `''` for HTML/RSS/Atom/RDF/comment types (never falling back to WordPress's generator tag); WXR `export` output is left untouched for importer compatibility. `sagnis.the_generator` still fires from `sagnis_emit_generator_filter()` with `''` markup so a developer can explicitly supply custom markup if desired (on feed hooks with raw `$type = ''`, `$resolved_type` is `''` because Sagnis markup was already omitted). Outgoing `wp_mail_from_name` uses `blogname` (fallback `Site`).
+- **About page:** `sagnis.replace_about_body` still returns `true`, so stock upstream WordPress About HTML (and its external `s.w.org` images/promo links) never renders. Instead a self-contained neutral summary renders with `.wrap.about__container.sagnis-about`, local About/Credits/Freedoms tabs, release version and WordPress compatibility version facts, manual-update policy note, and GPL/license/attribution links (`license.txt`, `credits.php`, `freedoms.php`, and upstream `wordpress.org` attribution). Credits/Freedoms nav tab label becomes `About` rather than `About Sagnis`. GPL copyright and upstream contributor attribution on `credits.php`/`freedoms.php` and `license.txt` are never stripped. (About subpages `privacy.php` and `contribute.php` and the installer/settings/profile promotional strings are outside the white-label surface scope; the neutral About nav omits links to them.)
+- **Dashboard:** welcome panel renders a neutral site-name welcome with local admin links (keeping `#welcome-panel` and core's dismiss button outside the callback intact); dashboard contextual help and help sidebar use local links (`about.php`, `update-core.php`, `credits.php`) with no Sagnis links.
+- **Updates screen:** release status card renders as **Manual Core Updates** with installed release version and WordPress compatibility version, neutral manual steps, and no `sagnis.org` links or logos. When a newer/known release record is available, only direct functional download asset links (`Download release ZIP` and `SHA-256 checksum file` pointing to `.../releases/download/...` URLs) remain — labeled neutrally, because GitHub Releases is the actual download source for manual core updates. Generic GitHub Releases/repository links are omitted in fallback, disabled, and up-to-date states. Other Updates screen labels avoid Sagnis names and keep upstream documentation links.
+
+### What stays unchanged when hidden
+
+- **Core update and privacy protections stay active:** `sagnis_pre_site_transient_update_core` still returns empty `updates` and `sagnis_manual_only = true`; `sagnis_block_core_version_http_requests()` and `sagnis_block_upstream_core_packages()` still block WordPress.org core version checks and upstream core ZIPs; `auto_update_core` and dev/minor/major auto-update filters stay `false`; outbound call-home minimization in `calls-home.php` is untouched.
+- **Version and compatibility contracts stay unchanged:** `SAGNIS_VERSION`, `sagnis_version()`, `$wp_version` (`7.2`), and `wp_get_wp_version()` keep their real values for internal logic.
+- **Diagnostics and licensing:** Site Health `debug_information` still includes the factual `sagnis_version` field (for support/debugging), and GPL/copyright/upstream contributor attribution on Credits, Freedoms, and `license.txt` is preserved.
+
+### Display-level limitations
+
+`SAGNIS_HIDE_BRANDING` is **display-level white-labeling only**. It does **not** rename `wp-admin` or `wp-login.php` paths, `wp-content`/`wp-includes` directory names, REST API namespaces (`wp/v2`, etc.), file names, database table prefix/options, or PHP classes/functions. Unmodified bundled themes and any plugins or themes installed from WordPress.org (or elsewhere) keep their own names, logos, and branding.
+
 ### Bundled plugins
 
 The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.php` is removed and excluded from `Gruntfile.js` build lists, with build/ZIP checks rejecting any `hello.php` plugin file. Akismet is not tracked in `src/wp-content/plugins/` and is not produced by the standard build, so `build/wp-content/plugins/` contains only `index.php`. Bundled themes remain unmodified for the MVP. Core's internal special-case handling for `hello.php` (text domain and `hello-dolly` slug lookup) is retained only for compatibility if an administrator installs Hello Dolly manually.
@@ -145,7 +177,7 @@ add_filter( 'sagnis.the_generator', function ( $generator, $type, $core_type ) {
 }, 10, 3 );
 ```
 
-It receives the generator markup (after Sagnis default branding), returns the string to print, and works for both HTML meta and feed generator elements with no core patches.
+It receives the generator markup (after Sagnis default branding), returns the string to print, and works for both HTML meta and feed generator elements with no core patches. When white-label mode is active (`SAGNIS_HIDE_BRANDING` or the `sagnis.branding_hidden` filter), Sagnis generator markup is omitted and the hook still fires with `''` as the first argument so developers can explicitly inject their own tag if desired.
 
 ## Reporting issues to WordPress upstream
 

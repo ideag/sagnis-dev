@@ -472,6 +472,11 @@ function sagnis_release_render_update_core_notice() {
 		$notice_class = 'notice-success';
 	}
 
+	if ( sagnis_branding_hidden() ) {
+		sagnis_release_render_neutral_update_core_notice( $current, $compat, $state, $latest, $result, $notice_class, $rel_url );
+		return;
+	}
+
 	echo '<div class="notice ' . esc_attr( $notice_class ) . ' inline sagnis-release-card" style="padding:12px 16px;">';
 	echo '<h2 class="title">' . esc_html( 'Sagnis Core Updates' ) . '</h2>';
 
@@ -543,6 +548,88 @@ function sagnis_release_render_update_core_notice() {
 }
 
 /**
+ * Renders the neutral white-label manual-update card on update-core.php.
+ *
+ * Keeps the manual update policy and release/compatibility version facts clear.
+ * Only direct functional GitHub Releases download asset links (ZIP and SHA-256
+ * checksum file, when a release is known) remain — labeled neutrally, with no
+ * generic GitHub repository links, sagnis.org links, or Sagnis logos.
+ *
+ * @param string      $current      Installed release version.
+ * @param string      $compat       WordPress compatibility version.
+ * @param string      $state        Release display state.
+ * @param array|null  $latest       Latest release record or null.
+ * @param array       $result       Cached/fetched release status.
+ * @param string      $notice_class Notice CSS class.
+ * @param string      $rel_url      Releases web URL.
+ */
+function sagnis_release_render_neutral_update_core_notice( $current, $compat, $state, $latest, $result, $notice_class, $rel_url ) {
+	echo '<div class="notice ' . esc_attr( $notice_class ) . ' inline sagnis-release-card" style="padding:12px 16px;">';
+	echo '<h2 class="title">' . esc_html( 'Manual Core Updates' ) . '</h2>';
+
+	if ( 'available' === $state && $latest ) {
+		echo '<p><strong>' . esc_html( sprintf( 'Release version %s is available for manual download.', $latest['version'] ) ) . '</strong> ';
+		echo esc_html( sprintf( 'You are running release version %s (WordPress compatibility %s).', $current, $compat ) ) . '</p>';
+	} elseif ( 'up-to-date' === $state ) {
+		echo '<p>' . esc_html( 'You are running the latest available release version.' ) . '</p>';
+	} elseif ( ! empty( $result['disabled'] ) ) {
+		echo '<p>' . esc_html( 'Release version checks are disabled by site configuration. Installed release version: ' . $current . '.' ) . '</p>';
+	} else {
+		echo '<p>' . esc_html( 'Release version check is currently unavailable (or no public releases are published yet). Installed release version: ' . $current . '.' ) . '</p>';
+	}
+
+	echo '<ul style="margin:0.5em 0 0.75em 1.5em; list-style:disc;">';
+	echo '<li>' . esc_html( sprintf( 'Installed release version: %s (WordPress compatibility %s)', $current, $compat ) ) . '</li>';
+	if ( $latest ) {
+		$label = 'Latest release version on GitHub: ' . $latest['version'] . ( ! empty( $latest['prerelease'] ) ? ' (prerelease)' : '' );
+		echo '<li>' . esc_html( $label ) . '</li>';
+	}
+	echo '</ul>';
+
+	if ( $latest ) {
+		echo '<p>';
+		$btn_class = 'available' === $state ? 'button button-primary' : 'button';
+		echo '<a class="' . esc_attr( $btn_class ) . '" href="' . esc_url( $latest['zip_url'] ) . '">' . esc_html( 'Download release ZIP' ) . '</a>';
+		if ( ! empty( $latest['checksum_url'] ) ) {
+			echo ' <a class="button" href="' . esc_url( $latest['checksum_url'] ) . '">' . esc_html( 'SHA-256 checksum file' ) . '</a>';
+		}
+		echo '</p>';
+
+		if ( ! empty( $result['sha256'] ) ) {
+			echo '<p>' . esc_html( 'Published SHA-256 checksum for the release ZIP: ' ) . '<code>' . esc_html( $result['sha256'] ) . '</code></p>';
+		}
+
+		echo '<p><strong>' . esc_html( 'Manual installation steps:' ) . '</strong></p>';
+		echo '<ol style="margin-left:1.5em; list-style:decimal;">';
+		echo '<li>' . esc_html( 'Back up your database and wp-content/ directory first.' ) . '</li>';
+		echo '<li>' . esc_html( 'Download the release ZIP above' . ( ! empty( $latest['checksum_url'] ) ? ' and its .sha256 checksum file' : '' ) . ' from GitHub Releases.' ) . '</li>';
+		if ( ! empty( $latest['checksum_url'] ) || ! empty( $result['sha256'] ) ) {
+			echo '<li>' . esc_html( 'Verify the SHA-256 checksum of the downloaded release ZIP (for example with shasum -a 256) and compare it with the hex digest above or in the .sha256 file.' ) . '</li>';
+		}
+		echo '<li>';
+		$upgrade_link = function_exists( 'admin_url' ) ? admin_url( 'upgrade.php' ) : '';
+		if ( '' !== $upgrade_link ) {
+			echo esc_html( 'Unpack the ZIP and upload the core files to your site, keeping your existing wp-content/ folder and wp-config.php intact (replace upstream WordPress core files with the release core files). Then visit ' ) . '<a href="' . esc_url( $upgrade_link ) . '">' . esc_html( 'wp-admin/upgrade.php' ) . '</a>' . esc_html( ' if prompted to update the database.' );
+		} else {
+			echo esc_html( 'Unpack the ZIP and upload the core files to your site, keeping your existing wp-content/ folder and wp-config.php intact (replace upstream WordPress core files with the release core files). Then run wp-admin/upgrade.php if prompted to update the database.' );
+		}
+		echo '</li>';
+		echo '</ol>';
+	} else {
+		echo '<p>' . esc_html( 'Manual update: obtain the verified release ZIP and its SHA-256 checksum from your release provider, verify the checksum, then upload the core files over the existing installation (keeping wp-content/ and wp-config.php intact) and run wp-admin/upgrade.php if prompted.' ) . '</p>';
+	}
+
+	echo '<p style="color:#3D2D22;">';
+	echo esc_html( 'Core auto-updates and WordPress.org core version checks are disabled so upstream WordPress packages cannot overwrite this installation. Plugin and theme update checks below still work normally.' );
+	if ( ! empty( $result['checked_at'] ) ) {
+		echo ' ' . esc_html( 'Release check last run (UTC): ' . gmdate( 'Y-m-d H:i:s', (int) $result['checked_at'] ) . '.' );
+	}
+	echo '</p>';
+
+	echo '</div>';
+}
+
+/**
  * Renders a lightweight dashboard notice only when a cached newer Sagnis release exists.
  *
  * Never performs HTTP requests and never displays anything on failed checks.
@@ -570,6 +657,13 @@ function sagnis_release_render_dashboard_notice() {
 	}
 
 	$link = function_exists( 'self_admin_url' ) ? self_admin_url( 'update-core.php' ) : 'update-core.php';
+	if ( sagnis_branding_hidden() ) {
+		echo '<div class="notice notice-info sagnis-release-dashboard-notice">';
+		echo '<p>' . esc_html( sprintf( 'A new release version (%s) is available for manual download (you are running %s). ', $cached['latest']['version'], sagnis_version() ) ) . '<a href="' . esc_url( $link ) . '">' . esc_html( 'Review on the Updates screen' ) . '</a></p>';
+		echo '</div>';
+		return;
+	}
+
 	echo '<div class="notice notice-info sagnis-release-dashboard-notice">';
 	echo '<p>' . esc_html( sprintf( 'Sagnis %s is available for manual download (you are running Sagnis %s). ', $cached['latest']['version'], sagnis_version() ) ) . '<a href="' . esc_url( $link ) . '">' . esc_html( 'Review on the Sagnis Updates screen' ) . '</a></p>';
 	echo '</div>';

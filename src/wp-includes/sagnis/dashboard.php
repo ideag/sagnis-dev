@@ -23,6 +23,17 @@ function sagnis_filter_dashboard_gettext( $translation, $text ) {
 		return $translation;
 	}
 
+	if ( sagnis_branding_hidden() ) {
+		$neutral_map = array(
+			'Welcome to your WordPress Dashboard!' => 'Welcome to your Dashboard!',
+			'The Dashboard is the first place you will come to every time you log into your site. It is where you will find all your WordPress tools. If you need help, just click the &#8220;Help&#8221; tab above the screen title.' => 'Use your Dashboard to manage content, customize your site, and review updates. Core updates are manual, while plugin and theme updates work normally. Click the &#8220;Help&#8221; tab above for screen-specific help.',
+			'Links in the Toolbar at the top of the screen connect your dashboard and the front end of your site, and provide access to your profile and helpful WordPress information.' => 'Links in the Toolbar at the top of the screen connect your dashboard and the front end of your site, and provide access to your profile and site information.',
+			'<strong>At a Glance</strong> &mdash; Displays a summary of the content on your site and identifies which theme and version of WordPress you are using.' => '<strong>At a Glance</strong> &mdash; Displays a summary of the content on your site and identifies the version you are running and which theme is active. Core updates are manual.',
+		);
+
+		return isset( $neutral_map[ $text ] ) ? $neutral_map[ $text ] : $translation;
+	}
+
 	$about_link = '<a href="' . esc_url( admin_url( 'about.php' ) ) . '">About Sagnis</a>';
 
 	$map = array(
@@ -61,6 +72,16 @@ function sagnis_dashboard_help_hooks() {
 			// WP_Screen::add_help_tab() overrides an existing tab with the same ID in place.
 			$screen->add_help_tab( $content_tab );
 		}
+	}
+
+	if ( sagnis_branding_hidden() ) {
+		$sidebar = '<p><strong>' . esc_html__( 'For more information:' ) . '</strong></p>'
+			. '<p><a href="' . esc_url( admin_url( 'about.php' ) ) . '">' . esc_html__( 'About' ) . '</a></p>'
+			. '<p><a href="' . esc_url( admin_url( 'update-core.php' ) ) . '">' . esc_html__( 'Updates screen' ) . '</a></p>'
+			. '<p><a href="' . esc_url( admin_url( 'credits.php' ) ) . '">' . esc_html__( 'Credits' ) . '</a></p>';
+
+		$screen->set_help_sidebar( $sidebar );
+		return;
 	}
 
 	$version_link = sprintf(

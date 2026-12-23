@@ -13,6 +13,22 @@ body.login {
 	text-indent: -9999px;
 }
 
+.login.login-white-label h1 a,
+body.login.login-white-label h1 a {
+	background-image: none;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	margin: 0 auto 24px;
+	padding: 0 0 8px;
+	text-indent: 0;
+	overflow: visible;
+	font-size: 24px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: #2F5D3A;
+}
+
 .login .button-primary {
 	background-color: #2F5D3A;
 	border-color: #2F5D3A;

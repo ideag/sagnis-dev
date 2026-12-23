@@ -28,6 +28,11 @@ function sagnis_should_replace_about_body( $replaced ) {
 function sagnis_render_about_body() {
 	$sagnis_version = sagnis_version();
 	$wp_compat      = sagnis_wordpress_compatibility_version();
+
+	if ( sagnis_branding_hidden() ) {
+		sagnis_render_neutral_about_body( $sagnis_version, $wp_compat );
+		return;
+	}
 	?>
 	<div class="wrap about__container sagnis-about">
 		<div class="about__header">
@@ -223,6 +228,77 @@ function sagnis_render_about_body() {
 }
 
 /**
+ * Renders the self-contained neutral About summary used in white-label mode.
+ *
+ * Never loads stock upstream About markup (no external s.w.org images or promo
+ * links) and contains no Sagnis logos or external Sagnis project links.
+ *
+ * @param string $release_version Installed release version.
+ * @param string $wp_compat       WordPress compatibility version.
+ */
+function sagnis_render_neutral_about_body( $release_version, $wp_compat ) {
+	$license_url = function_exists( 'home_url' ) ? home_url( '/license.txt' ) : '../license.txt';
+	?>
+	<div class="wrap about__container sagnis-about sagnis-about-neutral">
+		<div class="about__header">
+			<div class="about__header-title">
+				<h1><?php esc_html_e( 'About' ); ?></h1>
+			</div>
+			<p class="sagnis-about-tagline"><?php echo esc_html( sagnis_branding_site_name() ); ?></p>
+		</div>
+
+		<nav class="about__header-navigation nav-tab-wrapper wp-clearfix" aria-label="<?php esc_attr_e( 'Secondary menu' ); ?>">
+			<a href="<?php echo esc_url( admin_url( 'about.php' ) ); ?>" class="nav-tab nav-tab-active" aria-current="page"><?php esc_html_e( 'About' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Credits' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>" class="nav-tab"><?php esc_html_e( 'Freedoms' ); ?></a>
+		</nav>
+
+		<div class="about__section has-2-columns">
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'Version overview' ); ?></h3>
+				<ul>
+					<li><?php echo esc_html( sprintf( 'Installed release version: %s', $release_version ) ); ?></li>
+					<li><?php echo esc_html( sprintf( 'WordPress compatibility version: %s', $wp_compat ) ); ?></li>
+				</ul>
+				<p>
+					<?php esc_html_e( 'Core updates are installed manually. Automatic core updates and upstream WordPress.org core replacement checks are disabled so upstream packages cannot overwrite this installation.' ); ?>
+				</p>
+				<p>
+					<a class="button" href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Updates Screen' ); ?></a>
+				</p>
+			</div>
+			<div class="column has-subtle-background-color">
+				<h3><?php esc_html_e( 'License and attribution' ); ?></h3>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: WordPress.org URL. */
+						wp_kses_post( __( 'Built on <a href="%s">WordPress</a>, free software released under the terms of the GNU General Public License (GPL), version 2 or (at your option) any later version. WordPress is a registered trademark of the WordPress Foundation.' ) ),
+						esc_url( 'https://wordpress.org/' )
+					);
+					?>
+				</p>
+				<p>
+					<?php esc_html_e( 'Upstream contributor credits, copyright notices, and license terms remain attributed to their original authors.' ); ?>
+				</p>
+				<p>
+					<a href="<?php echo esc_url( $license_url ); ?>"><?php esc_html_e( 'license.txt' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>"><?php esc_html_e( 'Credits' ); ?></a>
+					|
+					<a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>"><?php esc_html_e( 'Freedoms and License' ); ?></a>
+				</p>
+			</div>
+		</div>
+
+		<div class="return-to-dashboard">
+			<a href="<?php echo esc_url( self_admin_url() ); ?>"><?php esc_html_e( 'Go to Dashboard' ); ?></a>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Aligns the first About-nav tab label on Credits and Freedoms with About Sagnis.
  *
  * Core labels its link to about.php "What's New" on those two screens, while
@@ -241,7 +317,7 @@ function sagnis_filter_about_nav_gettext( $translation, $text ) {
 	}
 
 	if ( in_array( sagnis_current_script_basename(), array( 'credits.php', 'freedoms.php' ), true ) ) {
-		return 'About Sagnis';
+		return sagnis_branding_hidden() ? 'About' : 'About Sagnis';
 	}
 
 	return $translation;

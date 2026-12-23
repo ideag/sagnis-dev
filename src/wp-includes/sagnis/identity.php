@@ -18,6 +18,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sagnis_filter_browser_title( $browser_title ) {
 	$browser_title = (string) $browser_title;
 
+	if ( sagnis_branding_hidden() ) {
+		$neutral = preg_replace( '/\s*(?:&#8212;|&mdash;|—|–|-)\s*WordPress$/u', '', $browser_title );
+		if ( is_string( $neutral ) && '' !== trim( $neutral ) && $neutral !== $browser_title ) {
+			return $neutral;
+		}
+		if ( str_ends_with( $browser_title, 'WordPress' ) ) {
+			$neutral = trim( substr( $browser_title, 0, -strlen( 'WordPress' ) ) );
+			if ( '' !== $neutral ) {
+				return $neutral;
+			}
+		}
+		return sagnis_branding_site_name();
+	}
+
 	if ( str_ends_with( $browser_title, 'WordPress' ) ) {
 		return substr( $browser_title, 0, -strlen( 'WordPress' ) ) . 'Sagnis';
 	}
@@ -44,6 +58,10 @@ function sagnis_filter_login_title( $login_title ) {
  * @return string
  */
 function sagnis_filter_mail_from_name( $from_name ) {
+	if ( sagnis_branding_hidden() ) {
+		return sagnis_branding_site_name();
+	}
+
 	return 'Sagnis';
 }
 
@@ -65,7 +83,38 @@ function sagnis_filter_admin_title( $admin_title ) {
  */
 function sagnis_login_header_text( $text ) {
 	unset( $text );
+	if ( sagnis_branding_hidden() ) {
+		return sagnis_branding_site_name();
+	}
 	return __( 'Sagnis' );
+}
+
+/**
+ * Returns the login logo URL (Sagnis home by default, site home when hidden).
+ *
+ * @param string $url Existing login header URL.
+ * @return string
+ */
+function sagnis_filter_login_headerurl( $url ) {
+	if ( sagnis_branding_hidden() ) {
+		return home_url( '/' );
+	}
+
+	return sagnis_home_url();
+}
+
+/**
+ * Adds a white-label body class to the login screen when branding is hidden.
+ *
+ * @param string[] $classes Login body classes.
+ * @return string[]
+ */
+function sagnis_filter_login_body_class( $classes ) {
+	if ( sagnis_branding_hidden() && is_array( $classes ) ) {
+		$classes[] = 'login-white-label';
+	}
+
+	return $classes;
 }
 
 /**
@@ -86,6 +135,10 @@ function sagnis_login_enqueue_scripts() {
  * @return string
  */
 function sagnis_filter_admin_footer_text() {
+	if ( sagnis_branding_hidden() ) {
+		return '<span id="footer-thankyou">' . esc_html( sagnis_branding_site_name() ) . '</span>';
+	}
+
 	return sprintf(
 		'<span id="footer-thankyou">%s</span>',
 		sprintf(
@@ -106,6 +159,10 @@ function sagnis_filter_admin_footer_text() {
 function sagnis_filter_update_footer( $content ) {
 	unset( $content );
 
+	if ( sagnis_branding_hidden() ) {
+		return '';
+	}
+
 	return sprintf(
 		/* translators: 1: Sagnis version, 2: WordPress compatibility version. */
 		esc_html__( 'Sagnis %1$s (WordPress %2$s compatibility)' ),
@@ -124,6 +181,11 @@ function sagnis_filter_update_footer( $content ) {
  */
 function sagnis_filter_update_right_now_text( $content ) {
 	unset( $content );
+
+	if ( sagnis_branding_hidden() ) {
+		/* translators: 1: Compatibility version number, 2: Active theme name. */
+		return esc_html__( 'Version %1$s running %2$s theme.' );
+	}
 
 	return 'Sagnis ' . esc_html( sagnis_version() ) . ' (WordPress %1$s) ' . sprintf(
 		/* translators: %s: Active theme name. */
@@ -176,11 +238,21 @@ function sagnis_emit_generator_filter( $generator, $type ) {
 	$resolved_type = sagnis_resolve_generator_type( $generator, $type );
 	$core_type     = is_string( $type ) ? $type : '';
 
+	if ( sagnis_branding_hidden() ) {
+		// Sagnis generator markup was omitted; still fire sagnis.the_generator with ''.
+		$generator = '';
+	}
+
 	return (string) apply_filters( 'sagnis.the_generator', $generator, $resolved_type, $core_type );
 }
 
 function sagnis_filter_the_generator( $generator_generator, $type ) {
-	$type    = sagnis_resolve_generator_type( $generator_generator, $type );
+	$type = sagnis_resolve_generator_type( $generator_generator, $type );
+
+	if ( sagnis_branding_hidden() ) {
+		// Omit generator output (never fall back to WordPress tags), except WXR export.
+		return 'export' === $type ? $generator_generator : '';
+	}
 	$version = esc_attr( sagnis_version() );
 
 	switch ( $type ) {
@@ -233,6 +305,44 @@ add_filter( 'http_request_args', 'sagnis_filter_http_request_user_agent', 10, 2 
  */
 function sagnis_filter_admin_bar_menu( $wp_admin_bar ) {
 	if ( ! is_object( $wp_admin_bar ) || ! method_exists( $wp_admin_bar, 'get_node' ) || ! method_exists( $wp_admin_bar, 'add_node' ) ) {
+		return;
+	}
+
+	if ( sagnis_branding_hidden() ) {
+		$logo_node = $wp_admin_bar->get_node( 'wp-logo' );
+		if ( is_object( $logo_node ) ) {
+			$meta               = isset( $logo_node->meta ) && is_array( $logo_node->meta ) ? $logo_node->meta : array();
+			$meta['menu_title'] = __( 'Dashboard' );
+
+			$neutral_args = array(
+				'id'    => 'wp-logo',
+				'title' => __( 'Dashboard' ),
+				'meta'  => $meta,
+			);
+			if ( ! empty( $logo_node->href ) ) {
+				$neutral_args['href'] = admin_url();
+			}
+			$wp_admin_bar->add_node( $neutral_args );
+		}
+
+		$brand_children = array( 'about', 'contribute', 'documentation', 'learn', 'support-forums', 'feedback' );
+		foreach ( $brand_children as $node_id ) {
+			if ( ! is_object( $wp_admin_bar->get_node( $node_id ) ) ) {
+				continue;
+			}
+			if ( method_exists( $wp_admin_bar, 'remove_node' ) ) {
+				$wp_admin_bar->remove_node( $node_id );
+			} else {
+				$wp_admin_bar->add_node(
+					array(
+						'id'    => $node_id,
+						'title' => __( 'Dashboard' ),
+						'href'  => admin_url(),
+					)
+				);
+			}
+		}
+
 		return;
 	}
 
@@ -354,8 +464,9 @@ function sagnis_filter_debug_information( $info ) {
 add_filter( 'debug_information', 'sagnis_filter_debug_information' );
 add_filter( 'gettext', 'sagnis_filter_profile_gettext', 10, 2 );
 add_filter( 'login_title', 'sagnis_filter_login_title' );
-add_filter( 'login_headerurl', 'sagnis_home_url' );
+add_filter( 'login_headerurl', 'sagnis_filter_login_headerurl' );
 add_filter( 'login_headertext', 'sagnis_login_header_text' );
+add_filter( 'login_body_class', 'sagnis_filter_login_body_class' );
 add_filter( 'admin_title', 'sagnis_filter_admin_title' );
 add_filter( 'admin_footer_text', 'sagnis_filter_admin_footer_text' );
 add_filter( 'update_footer', 'sagnis_filter_update_footer', 20 );

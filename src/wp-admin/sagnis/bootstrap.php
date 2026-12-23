@@ -41,6 +41,56 @@ function sagnis_replace_welcome_panel_hook() {
  */
 function sagnis_render_welcome_panel() {
 	$compat = sagnis_wordpress_compatibility_version();
+
+	if ( sagnis_branding_hidden() ) {
+		?>
+		<div class="sagnis-wp-welcome sagnis-wp-welcome-neutral">
+			<div class="sagnis-wp-hero">
+				<div class="sagnis-wp-hero-text">
+					<h2><?php echo esc_html( sprintf( 'Welcome to %s', sagnis_branding_site_name() ) ); ?></h2>
+					<p><?php esc_html_e( 'Manage your posts and pages, customize your site, and review updates from one place. Core updates are manual so upstream packages never overwrite your installation automatically.' ); ?></p>
+					<span class="sagnis-wp-badge"><?php echo esc_html( sprintf( 'Version %s · WordPress %s compatibility', sagnis_version(), $compat ) ); ?></span>
+				</div>
+			</div>
+
+			<div class="sagnis-wp-grid">
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Get started' ); ?></h3>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>"><?php esc_html_e( 'Customize your site' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>"><?php esc_html_e( 'Set up navigation menus' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>"><?php esc_html_e( 'Review site settings' ); ?></a></li>
+					</ul>
+				</div>
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Create content' ); ?></h3>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'post-new.php' ) ); ?>"><?php esc_html_e( 'Write a new post' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=page' ) ); ?>"><?php esc_html_e( 'Add a page' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'edit-comments.php' ) ); ?>"><?php esc_html_e( 'Moderate comments' ); ?></a></li>
+					</ul>
+				</div>
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Updates &amp; maintenance' ); ?></h3>
+					<p class="sagnis-wp-card-note"><?php esc_html_e( 'Core updates are installed manually. Plugin and theme updates are managed on the Updates screen.' ); ?></p>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Updates screen' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>"><?php esc_html_e( 'Installed plugins' ); ?></a></li>
+					</ul>
+				</div>
+				<div class="sagnis-wp-card">
+					<h3><?php esc_html_e( 'Site information' ); ?></h3>
+					<ul>
+						<li><a href="<?php echo esc_url( admin_url( 'about.php' ) ); ?>"><?php esc_html_e( 'About' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'credits.php' ) ); ?>"><?php esc_html_e( 'Credits' ); ?></a></li>
+						<li><a href="<?php echo esc_url( admin_url( 'freedoms.php' ) ); ?>"><?php esc_html_e( 'Freedoms and License' ); ?></a></li>
+					</ul>
+				</div>
+			</div>
+		</div>
+		<?php
+		return;
+	}
 	?>
 	<div class="sagnis-wp-welcome">
 		<div class="sagnis-wp-hero">
