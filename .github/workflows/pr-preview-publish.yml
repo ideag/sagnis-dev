@@ -1,0 +1,156 @@
+name: Preview - Publish
+
+# Trusted publisher for WordPress Playground PR previews.
+# Triggered by `workflow_run` so it runs from the default-branch workflow with
+# write permissions even for forked PRs. Never checks out or executes PR code.
+# Previews are uploaded as assets on the single `ci-artifacts` prerelease (never
+# official releases) and booted in Playground as Sagnis WordPress core.
+
+on:
+  workflow_run:
+    workflows: [ 'Preview - Build' ]
+    types: [ completed ]
+
+# Serialize all publishers and cleaners touching the ci-artifacts prerelease.
+concurrency:
+  group: pr-preview-publish
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: read
+    outputs:
+      proceed: ${{ steps.check.outputs.proceed }}
+      pr_number: ${{ steps.check.outputs.pr_number }}
+    steps:
+      - name: Verify source run is current and safe to publish
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT_NAME: ${{ github.event.workflow_run.event }}
+        run: |
+          set -euo pipefail
+          echo "proceed=false" >> "$GITHUB_OUTPUT"
+          echo "pr_number=0" >> "$GITHUB_OUTPUT"
+
+          if [ "$CONCLUSION" != "success" ] || [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "Source run conclusion=$CONCLUSION event=$EVENT_NAME — skipping preview publish."
+            exit 0
+          fi
+
+          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[].name | select(test("^wp-playground-preview-pr[0-9]+-[0-9a-f]+$"; "i"))] | if length == 1 then .[0] else "" end')"
+          if [ -z "$name" ]; then
+            echo "Expected exactly one preview bundle artifact — skipping publish."
+            exit 0
+          fi
+
+          pr_number="$(echo "$name" | sed -E 's/^wp-playground-preview-pr([0-9]+)-.*/\1/I')"
+          echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
+
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr_number")"
+          pr_state="$(echo "$pr_json" | jq -r '.state')"
+          pr_head="$(echo "$pr_json" | jq -r '.head.sha')"
+
+          # Prevent an out-of-order or late build from overwriting a newer preview.
+          if [ "$pr_state" != "open" ] || [ "$pr_head" != "$HEAD_SHA" ]; then
+            echo "PR #$pr_number is $pr_state or head ($pr_head) differs from run SHA ($HEAD_SHA) — skipping stale preview."
+            exit 0
+          fi
+
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+
+  preview:
+    needs: guard
+    if: needs.guard.outputs.proceed == 'true'
+    uses: WordPress/action-wp-playground-pr-preview/.github/workflows/preview-publish.yml@1b15093d61b5e98cdfeb31466f34ade495762cd7
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    with:
+      release-tag: ci-artifacts
+      artifacts-to-keep: '1'
+      mode: comment
+      blueprint: |
+        {
+          "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+          "preferredVersions": {
+            "php": "8.3",
+            "wp": "{{ARTIFACT_URL:sagnis}}"
+          },
+          "login": true,
+          "landingPage": "/wp-admin/"
+        }
+
+  annotate:
+    needs: [ guard, preview ]
+    if: success() && needs.guard.outputs.proceed == 'true' && needs.preview.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Append SHA and SQLite notes to preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.guard.outputs.pr_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          pr_number = int(os.environ['PR_NUMBER'])
+          head_sha = os.environ['HEAD_SHA']
+          run_url = os.environ['RUN_URL']
+
+          out = subprocess.check_output(
+              ['gh', 'api', '--paginate', f'repos/{repo}/issues/{pr_number}/comments?per_page=100', '--jq', '.[] | [.id, .body] | @json'],
+              text=True,
+          )
+          comments = [json.loads(line) for line in out.splitlines() if line.strip()]
+          target = None
+          for cid, cbody in comments:
+              if '<!-- wp-playground-preview-comment -->' in (cbody or ''):
+                  target = (cid, cbody)
+                  break
+          if target is None:
+              print('Preview comment not found yet — nothing to annotate.')
+              raise SystemExit(0)
+
+          cid, body = target
+          meta_block = (
+              '<!-- sagnis-preview-meta -->\n'
+              f'Tested commit: `{head_sha[:7]}` · [Build run]({run_url}) · Temporary package on the `ci-artifacts` prerelease (not an official Sagnis release).\n\n'
+              'Playground runs **SQLite in the browser** with ephemeral content; it does not replace MySQL/MariaDB installation or upgrade testing.\n'
+              '<!-- /sagnis-preview-meta -->'
+          )
+          pattern = r'<!-- sagnis-preview-meta -->.*?<!-- /sagnis-preview-meta -->'
+          if re.search(pattern, body, flags=re.S):
+              new_body = re.sub(pattern, lambda _m: meta_block, body, flags=re.S)
+          else:
+              new_body = body.rstrip() + '\n\n' + meta_block + '\n'
+
+          if new_body != body:
+              subprocess.run(
+                  ['gh', 'api', '-X', 'PATCH', f'repos/{repo}/issues/comments/{cid}', '-f', f'body={new_body}'],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              )
+              print(f'Annotated preview comment {cid}.')
+          else:
+              print('Preview comment already up to date.')
+          PY
