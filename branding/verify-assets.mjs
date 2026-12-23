@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rasterizeSvgToPng } from './rasterize.mjs';
+import zlib from 'node:zlib';
+import { renderLayersToRgba } from './rasterize.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(root, '..');
@@ -208,18 +209,38 @@ mm.pngSizes.forEach((size, index) => {
 	assert.equal(buf[24], 8, `${relative} must be 8-bit PNG`);
 	assert.equal(buf[25], 6, `${relative} must be RGBA PNG`);
 
-	// Verify committed PNG matches deterministic rasterization of the micro-mark.
+	// Verify committed PNG pixels match deterministic rasterization of the
+	// micro-mark. Compare decoded RGBA pixels rather than compressed IDAT bytes
+	// so verification is independent of Node's bundled zlib version.
 	const dAttr = fs
 		.readFileSync(path.join(root, 'svg', 'sagnis-favicon.svg'), 'utf8')
 		.match(/<path d="([^"]+)"/)[1];
-	const expected = rasterizeSvgToPng(
+	const expectedRgba = renderLayersToRgba(
 		[expectedTile, { type: 'path', d: dAttr, fill: mm.colors.tree }],
 		size,
 		32
 	);
+	const idatParts = [];
+	let pos = 8;
+	while (pos + 8 <= buf.length) {
+		const len = buf.readUInt32BE(pos);
+		const type = buf.subarray(pos + 4, pos + 8).toString('ascii');
+		if (type === 'IDAT') {
+			idatParts.push(buf.subarray(pos + 8, pos + 8 + len));
+		}
+		pos += 12 + len;
+	}
+	const raw = zlib.inflateSync(Buffer.concat(idatParts));
+	assert.equal(raw.length, size * (size * 4 + 1), `${relative} decompressed size mismatch`);
+	const pixels = Buffer.alloc(size * size * 4);
+	for (let y = 0; y < size; y++) {
+		const rowStart = y * (size * 4 + 1);
+		assert.equal(raw[rowStart], 0, `${relative} row ${y} must use filter None`);
+		raw.copy(pixels, y * size * 4, rowStart + 1, rowStart + 1 + size * 4);
+	}
 	assert.ok(
-		buf.equals(expected),
-		`${relative} is stale; run node branding/generate-assets.mjs to regenerate`
+		pixels.equals(expectedRgba),
+		`${relative} pixels are stale; run node branding/generate-assets.mjs to regenerate`
 	);
 });
 

@@ -119,10 +119,13 @@ and `node branding/verify-assets.mjs`) without installing `node_modules`:
   and produces byte-identical PNGs on repeated runs.
 - It writes micro-mark SVGs to `branding/svg/` and copies runtime SVG/PNG assets
   into `src/wp-includes/sagnis/assets/` (which Grunt `build` then copies into
-  `build/` and `tools/sagnis/package.sh` requires in the release ZIP).
+  `build/` and `tools/sagnis/package.sh` requires in the release ZIP). Re-running
+  it with the same Node runtime produces byte-identical files; PNG RGBA pixels
+  are also bit-for-bit identical across Node/zlib versions.
 - `verify-assets.mjs` enforces transparent backgrounds, absence of `<rect>` and
   `<text>`, identical black/white path data, and exact reference trace paths on
   the **canonical trace assets** only. For **micro-mark assets** it checks
   `viewBox`, absence of `<text>`, expected palette colors, simplified path
   complexity, WCAG contrast ratios, runtime copy parity, PNG IHDR dimensions
-  matching filenames, and byte-equality with a fresh deterministic raster render.
+  matching filenames, and pixel-exact equality with a fresh deterministic raster
+  render (decoded RGBA pixels compared, so verification works across Node/zlib versions).
