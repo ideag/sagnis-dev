@@ -72,7 +72,6 @@ jobs:
     needs: guard
     if: needs.guard.outputs.proceed == 'true'
     uses: WordPress/action-wp-playground-pr-preview/.github/workflows/preview-publish.yml@1b15093d61b5e98cdfeb31466f34ade495762cd7
-    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
