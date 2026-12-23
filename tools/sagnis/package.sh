@@ -69,6 +69,17 @@ if [[ -e "${BUILD_DIR}/wp-content/plugins/hello.php" ]]; then
 	exit 1
 fi
 
+if [[ -e "${BUILD_DIR}/wp-content/plugins/akismet" || -e "${BUILD_DIR}/wp-content/plugins/akismet.php" ]]; then
+	echo "Build output contains bundled Akismet (wp-content/plugins/akismet), which Sagnis excludes." >&2
+	exit 1
+fi
+
+unexpected_build_plugins="$(find "${BUILD_DIR}/wp-content/plugins" -mindepth 1 -maxdepth 1 ! -name 'index.php' -print)"
+if [[ -n "${unexpected_build_plugins}" ]]; then
+	echo "Build output contains bundled plugins in wp-content/plugins (Sagnis ships zero plugins, expected only index.php): ${unexpected_build_plugins}" >&2
+	exit 1
+fi
+
 if grep -Eq "^\$wp_version = '[^']*-src';" "${BUILD_DIR}/wp-includes/version.php"; then
 	echo "The build still contains a development -src version." >&2
 	exit 1
@@ -95,6 +106,12 @@ unzip -tq "${ARCHIVE_PATH}"
 unzip -Z1 "${ARCHIVE_PATH}" | grep '^wordpress/wp-includes/version.php$' >/dev/null
 if unzip -Z1 "${ARCHIVE_PATH}" | grep -E '^wordpress/wp-content/plugins/hello\.php$' >/dev/null; then
 	echo "Archive contains excluded Hello Dolly plugin file." >&2
+	exit 1
+fi
+
+unexpected_zip_plugins="$(unzip -Z1 "${ARCHIVE_PATH}" | grep -E '^wordpress/wp-content/plugins/.' | grep -Ev '^wordpress/wp-content/plugins/index\.php$' || true)"
+if [[ -n "${unexpected_zip_plugins}" ]]; then
+	echo "Archive contains bundled plugins in wp-content/plugins (expected only index.php): ${unexpected_zip_plugins}" >&2
 	exit 1
 fi
 

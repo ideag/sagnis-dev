@@ -35,8 +35,7 @@ module.exports = function(grunt) {
 			'wp-content/themes/index.php',
 			'wp-content/themes/twenty*/**',
 			'wp-content/themes/ipsum/**',
-			'wp-content/plugins/index.php',
-			'wp-content/plugins/akismet/**',
+			'wp-content/plugins/index.php', // Zero bundled plugins: only the placeholder index.php ships.
 			'wp-content/sagnis/**', // Sagnis branding themes and end-user theme directories.
 			'!wp-content/themes/twenty*/node_modules/**',
 			'!wp-content/themes/ipsum/node_modules/**',
@@ -251,7 +250,10 @@ module.exports = function(grunt) {
 				'!wp-config.php',
 			] ).map( function( file ) {
 				return setFilePath( BUILD_DIR, file );
-			} ).concat(
+			} ).concat( [
+				// Always clean stale plugin folders from /build (only wp-content/plugins/index.php is copied).
+				BUILD_DIR + 'wp-content/plugins/*',
+			] ).concat(
 				cssFiles.map( function( file ) {
 					return setFilePath( SOURCE_DIR, file );
 				} )
@@ -365,7 +367,7 @@ module.exports = function(grunt) {
 							'!js/**', // JavaScript is extracted into separate copy tasks.
 							'!.{svn,git}', // Exclude version control folders.
 							'!wp-includes/version.php', // Exclude version.php.
-							'!{wp-admin,wp-includes,wp-content/themes/twenty*,wp-content/plugins/akismet}/**/*.map', // The build doesn't need .map files.
+							'!{wp-admin,wp-includes,wp-content/themes/twenty*}/**/*.map', // The build doesn't need .map files.
 							'!index.php', '!wp-admin/index.php',
 							'!_index.php', '!wp-admin/_index.php'
 						] ),
@@ -1677,7 +1679,7 @@ module.exports = function(grunt) {
 					'vendor/**',
 					BUILD_DIR + '**',
 					// Third-party plugins, other than those that the build copies.
-					SOURCE_DIR + 'wp-content/plugins/!(index.php|akismet)/**',
+					SOURCE_DIR + 'wp-content/plugins/!(index.php)/**',
 					// Third-party themes.
 					SOURCE_DIR + 'wp-content/themes/!(twenty*|ipsum|index.php)/**',
 					// Uploads, translations, and other content that is not part of the build.
