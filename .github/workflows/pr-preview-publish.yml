@@ -79,15 +79,30 @@ jobs:
       release-tag: ci-artifacts
       artifacts-to-keep: '1'
       mode: comment
+      # GitHub release download URLs lack CORS headers, so `preferredVersions.wp`
+      # (direct browser fetch) cannot fetch them. Instead boot WP 7.2 (Sagnis's
+      # compatibility version) for its SQLite setup, then `unzip` Sagnis over `/`
+      # — `unzip` fetches via UrlResource/fetchWithCorsProxy, and Sagnis's ZIP
+      # entries are rooted at `wordpress/...` without a `wp-config.php`.
       blueprint: |
         {
           "$schema": "https://playground.wordpress.net/blueprint-schema.json",
           "preferredVersions": {
             "php": "8.3",
-            "wp": "{{ARTIFACT_URL:sagnis}}"
+            "wp": "7.2"
           },
           "login": true,
-          "landingPage": "/wp-admin/"
+          "landingPage": "/wp-admin/",
+          "steps": [
+            {
+              "step": "unzip",
+              "zipFile": {
+                "resource": "url",
+                "url": "{{ARTIFACT_URL:sagnis}}"
+              },
+              "extractToPath": "/"
+            }
+          ]
         }
 
   annotate:
