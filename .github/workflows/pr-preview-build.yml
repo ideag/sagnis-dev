@@ -1,0 +1,47 @@
+name: Preview - Build
+
+# Untrusted pull-request build job for WordPress Playground previews.
+# Runs read-only with no secrets and uploads a preview bundle as a workflow
+# artifact. Publishing to the public ci-artifacts prerelease happens only in
+# the trusted `Preview - Publish` workflow via `workflow_run`.
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: pr-preview-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build:
+    uses: WordPress/action-wp-playground-pr-preview/.github/workflows/preview-build.yml@1b15093d61b5e98cdfeb31466f34ade495762cd7
+    permissions:
+      contents: read
+    with:
+      # Keep in sync with .nvmrc.
+      node-version: '24.18'
+      artifacts: sagnis=dist/sagnis-preview.zip
+      build-command: |
+        set -euo pipefail
+        # Install the npm version required by package.json devEngines
+        # (same logic as .github/actions/setup-npm).
+        NPM_VERSION="$(jq -r '.devEngines.packageManager.version // empty' package.json)"
+        if [ -n "$NPM_VERSION" ]; then
+          npm install --global "npm@${NPM_VERSION/>=/^}"
+        fi
+        npm ci
+        npm run build
+        npm run package:zip -- preview
+
+        archive="dist/sagnis-preview.zip"
+        unzip -tq "$archive"
+        unzip -Z1 "$archive" | grep '^wordpress/wp-includes/sagnis/bootstrap.php$' >/dev/null
+        outside_entries="$(unzip -Z1 "$archive" | grep -Ev '^wordpress(/|$)' || true)"
+        if [ -n "$outside_entries" ]; then
+          echo 'Archive contains files outside wordpress/.' >&2
+          exit 1
+        fi

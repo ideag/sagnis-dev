@@ -1,0 +1,89 @@
+name: Preview - Cleanup
+
+# Removes Playground preview ZIP assets for closed PRs from the `ci-artifacts`
+# prerelease. Never touches any other release or any asset whose name does not
+# match the strict preview asset pattern.
+
+on:
+  pull_request:
+    types: [ closed ]
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+
+# Serialize with Preview - Publish (shared group name).
+concurrency:
+  group: pr-preview-publish
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Delete stale or closed-PR preview assets from ci-artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from datetime import datetime, timedelta, timezone
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          is_scheduled = os.environ['IS_SCHEDULED'] == 'true'
+
+          rel_check = subprocess.run(
+              ['gh', 'release', 'view', 'ci-artifacts', '--repo', repo, '--json', 'id', '--jq', '.id'],
+              text=True, capture_output=True,
+          )
+          if rel_check.returncode != 0 or not rel_check.stdout.strip():
+              print('ci-artifacts prerelease does not exist yet — nothing to clean.')
+              raise SystemExit(0)
+
+          release_id = rel_check.stdout.strip()
+          out = subprocess.check_output(
+              ['gh', 'api', '--paginate', f'repos/{repo}/releases/{release_id}/assets?per_page=100', '--jq', '.[] | [.name, .created_at] | @json'],
+              text=True,
+          )
+          assets = [json.loads(line) for line in out.splitlines() if line.strip()]
+          pattern = re.compile(r'^pr-([1-9][0-9]*)-[0-9a-f]{40}-[A-Za-z0-9_-]+\.zip$')
+          cutoff = datetime.now(timezone.utc) - timedelta(days=14)
+
+          pr_states = {}
+          deleted = 0
+          for name, created_at in assets:
+              m = pattern.match(name or '')
+              if not m:
+                  continue  # Never touch non-preview assets.
+              pr_number = int(m.group(1))
+              if pr_number not in pr_states:
+                  res = subprocess.run(
+                      ['gh', 'api', f'repos/{repo}/pulls/{pr_number}', '--jq', '.state'],
+                      text=True, capture_output=True,
+                  )
+                  pr_states[pr_number] = res.stdout.strip() if res.returncode == 0 else 'unknown'
+
+              closed_or_merged = pr_states[pr_number] in ('closed', 'unknown')
+              stale = is_scheduled and datetime.fromisoformat(created_at.replace('Z', '+00:00')) < cutoff
+              if not (closed_or_merged or stale):
+                  continue
+
+              print(f'Removing preview asset {name} (PR #{pr_number} state={pr_states[pr_number]}, stale={stale}).')
+              del_run = subprocess.run(
+                  ['gh', 'release', 'delete-asset', 'ci-artifacts', name, '--repo', repo, '--yes'],
+                  text=True, capture_output=True,
+              )
+              if del_run.returncode == 0:
+                  deleted += 1
+              else:
+                  print(f'::warning::Could not delete {name}: {del_run.stderr.strip()}')
+
+          print(f'Cleanup complete. Removed {deleted} preview asset(s).')
+          PY

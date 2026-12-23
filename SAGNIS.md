@@ -95,6 +95,20 @@ This finds the latest successful CI package artifact for the PR's current commit
 
 The workflow has read-only repository permissions and never creates a GitHub Release. Inherited WordPress workflows that call upstream reusable workflows are not part of the Sagnis automation.
 
+### Pull request Playground previews
+
+Sagnis uses WordPress's official Playground PR Preview reusable workflows (`WordPress/action-wp-playground-pr-preview`, pinned to a full commit SHA) to give pull requests a one-click browser preview of Sagnis itself:
+
+- `.github/workflows/pr-preview-build.yml` (`Preview - Build`) runs on `pull_request` to `main` with read-only permissions and no secrets. It builds and validates `dist/sagnis-preview.zip` using the normal Sagnis build/package scripts and hands the bundle to the upstream build workflow.
+- `.github/workflows/pr-preview-publish.yml` (`Preview - Publish`) runs via `workflow_run` from `main`, never checks out PR code, and calls upstream `preview-publish.yml` to upload the ZIP as an asset on a single rolling **`ci-artifacts` prerelease** (`release-tag: ci-artifacts`). A `guard` job only publishes when the source run succeeded, its event was `pull_request`, and the PR is still open at the exact run SHA, preventing out-of-order runs from overwriting newer previews. Publishers and cleaners share the serialized `pr-preview-publish` concurrency group. Playground is booted with `preferredVersions.wp` set to the ZIP URL, auto-login enabled, and `/wp-admin/` as the landing page. A small `annotate` step appends the tested short SHA and SQLite caveats to the single managed bot comment.
+- `.github/workflows/pr-preview-cleanup.yml` deletes preview assets matching the strict `pr-<N>-<sha>-<name>.zip` pattern from `ci-artifacts` when PRs close and on a daily stale-asset sweep. It never touches official releases or any other asset.
+
+**Why `ci-artifacts` is a prerelease:** browser-hosted Playground downloads ZIPs over unauthenticated HTTP, which GitHub Actions artifacts do not allow. A GitHub prerelease provides public asset URLs without GitHub Pages or per-PR releases/tags. `ci-artifacts` is marked prerelease and is ignored by Sagnis's release checker (`sagnis_find_latest_sagnis_release()` skips non-numeric tags and assets without a matching `sagnis-<version>.zip`).
+
+**Permissions trade-off:** the trusted publisher needs `contents: write` (to upload/delete release assets on `ci-artifacts`) and `pull-requests: write` / `issues: write` (for the bot comment). GitHub's `contents: write` scope is repository-wide, so isolation from official releases relies on trusted workflow code from `main`, never executing PR code, and restricting release workflows (#6 / #28) to separate tag-protected environments. Upstream's reusable workflows are pinned by full commit SHA; when updating the pin, review upstream `preview-build.yml` and `preview-publish.yml` changes first.
+
+**Playground limitations:** Playground runs **SQLite** in-browser with ephemeral content and does not replace MySQL/MariaDB installation or upgrade testing. Note that GitHub only triggers `workflow_run` workflows from the default branch, so the publish step only runs after the publish workflow exists on `main`. To trigger a fresh preview for a PR after changes, push a commit or close and reopen the PR (re-running a `pull_request` workflow run also preserves the `pull_request` event).
+
 ## Runtime branding and core patches
 
 Sagnis runtime identity is separated from WordPress API compatibility so upstream patches remain reviewable:

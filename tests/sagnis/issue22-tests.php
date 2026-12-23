@@ -209,6 +209,24 @@ __t_assert( null === sagnis_find_latest_sagnis_release( $http_zip, true ), 'Plai
 // Malformed tag skipped.
 __t_assert( null === sagnis_find_latest_sagnis_release( array( array( 'tag_name' => 'nightly-build', 'assets' => array() ) ), true ), 'Non-version tag skipped.' );
 
+// Playground PR preview artifacts live on a `ci-artifacts` prerelease with pr-<N>-<sha>-*.zip assets and must never be treated as Sagnis releases.
+$preview_release = array(
+	array(
+		'tag_name'    => 'ci-artifacts',
+		'prerelease'  => true,
+		'draft'       => false,
+		'assets'      => array(
+			array(
+				'name'                 => 'pr-61-0123456789abcdef0123456789abcdef01234567-sagnis.zip',
+				'browser_download_url' => 'https://github.com/sagnis/sagnis-dev/releases/download/ci-artifacts/pr-61-0123456789abcdef0123456789abcdef01234567-sagnis.zip',
+			),
+		),
+	),
+);
+__t_assert( null === sagnis_find_latest_sagnis_release( $preview_release, true ), 'Playground ci-artifacts prerelease is never selected as a Sagnis release.' );
+$mixed_preview_and_alpha = array_merge( $preview_release, array( make_release_fixture( '1.0.0-alpha.1' ) ) );
+__t_assert( '1.0.0-alpha.1' === sagnis_find_latest_sagnis_release( $mixed_preview_and_alpha, true )['version'], 'Real Sagnis alpha release still selected alongside ci-artifacts prerelease.' );
+
 // Display state classification uses Sagnis version (never WP 7.2).
 $cur = '1.0.0-alpha.1';
 $latest_alpha2 = sagnis_find_latest_sagnis_release( array( make_release_fixture( 'v1.0.0-alpha.2' ) ), true );
