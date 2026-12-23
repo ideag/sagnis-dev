@@ -91,6 +91,11 @@ jobs:
             echo 'Archive contains excluded Hello Dolly plugin.' >&2
             exit 1
           fi
+          unexpected_plugins="$(unzip -Z1 "${archive}" | grep -E '^wordpress/wp-content/plugins/.' | grep -Ev '^wordpress/wp-content/plugins/index\.php$' || true)"
+          if [ -n "${unexpected_plugins}" ]; then
+            echo "Archive contains bundled plugins (expected only index.php): ${unexpected_plugins}" >&2
+            exit 1
+          fi
           outside_entries="$(unzip -Z1 "${archive}" | grep -Ev '^wordpress(/|$)' || true)"
           if [[ -n "${outside_entries}" ]]; then
             echo 'Archive contains files outside wordpress/.' >&2

@@ -185,7 +185,7 @@ Each custom theme folder contains:
 
 ### Bundled plugins
 
-The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.php` is removed and excluded from `Gruntfile.js` build lists, with build/ZIP checks rejecting any `hello.php` plugin file. Akismet is not tracked in `src/wp-content/plugins/` and is not produced by the standard build, so `build/wp-content/plugins/` contains only `index.php`. Bundled themes remain unmodified for the MVP. Core's internal special-case handling for `hello.php` (text domain and `hello-dolly` slug lookup) is retained only for compatibility if an administrator installs Hello Dolly manually.
+The Sagnis package bundles **zero plugins**: `build/wp-content/plugins/` and the release ZIP contain only `index.php`. Hello Dolly (`src/wp-content/plugins/hello.php`, excluded in PR #10) and **Akismet** are both excluded from `Gruntfile.js` `buildFiles` and cleaned from `build/wp-content/plugins/` on every `build:files` run, and `package.sh` plus `.github/workflows/package.yml` fail the build/release if `hello.php`, `akismet`, or any plugin entry other than `wp-content/plugins/index.php` appears in `build/` or the ZIP. Administrators who want Akismet, Hello Dolly, or any other plugin can install it normally from **Plugins → Add New** (WordPress.org); user-installed plugins and their update checks keep their unmodified upstream names, branding, and behavior (verified by `issue11-tests.php`). Core's internal special-case handling for `hello.php` and the upstream connectors registry entry for Akismet remain untouched in code for compatibility. Bundled themes remain unmodified for the MVP.
 
 ### Hooks-first rules
 

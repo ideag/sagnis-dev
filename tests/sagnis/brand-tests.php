@@ -663,4 +663,15 @@ foreach ( glob( dirname( ABSPATH ) . '/patches/core/*.patch' ) ?: array() as $pa
 	__test_assert( 0 === $patch_hits, 'No added sagnis_* custom hook tag in patch ' . basename( $patch_file ) );
 }
 
+// Zero bundled plugins guard (#61): Gruntfile, package.sh, and CI must exclude Akismet and ship only index.php.
+$repo_root = dirname( ABSPATH );
+$grunt_src = (string) file_get_contents( $repo_root . '/Gruntfile.js' );
+__test_assert( false === strpos( $grunt_src, 'wp-content/plugins/akismet/**' ), 'Gruntfile.js buildFiles does not copy wp-content/plugins/akismet/** into build.' );
+__test_assert( false === strpos( $grunt_src, '!(index.php|akismet)' ), 'Gruntfile.js does not special-case Akismet as a kept plugin.' );
+__test_assert( false !== strpos( $grunt_src, "BUILD_DIR + 'wp-content/plugins/*'" ), 'Gruntfile clean:files removes stale plugin folders from build/wp-content/plugins.' );
+$pkg_sh_src = (string) file_get_contents( $repo_root . '/tools/sagnis/package.sh' );
+__test_assert( false !== strpos( $pkg_sh_src, 'wp-content/plugins/akismet' ) && false !== strpos( $pkg_sh_src, 'Sagnis ships zero plugins' ), 'package.sh rejects bundled Akismet and non-index.php plugin entries.' );
+$ci_src = (string) file_get_contents( $repo_root . '/.github/workflows/package.yml' );
+__test_assert( false !== strpos( $ci_src, 'Archive contains bundled plugins' ), 'CI package.yml rejects bundled plugin entries in release ZIP.' );
+
 echo 'Sagnis brand tests passed (' . $GLOBALS['tests_run'] . " assertions).\n";
