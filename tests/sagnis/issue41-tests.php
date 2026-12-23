@@ -294,7 +294,7 @@ do_action( 'wp_head' );
 $head_fallback = ob_get_clean();
 
 __t41_assert( str_contains( get_site_icon_url( 64 ), 'sagnis-icon-64.png' ), 'Fallback favicon 64px still resolves to Sagnis PNG.' );
-__t41_assert( 1 === substr_count( $head_fallback, '<link rel="icon"' ) && str_contains( $head_fallback, 'sagnis-icon.svg' ) && str_contains( $head_fallback, 'type="image/svg+xml"' ), 'wp_head + sagnis_add_vector_favicon outputs the Sagnis SVG favicon when no custom icon is set.' );
+__t41_assert( 1 === substr_count( $head_fallback, '<link rel="icon"' ) && str_contains( $head_fallback, 'sagnis-favicon.svg' ) && str_contains( $head_fallback, 'type="image/svg+xml"' ), 'wp_head + sagnis_add_vector_favicon outputs the Sagnis micro-mark SVG favicon when no custom icon is set.' );
 
 $GLOBALS['options']['site_icon'] = 42;
 $GLOBALS['attachment_urls'][42] = $custom_url;

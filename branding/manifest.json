@@ -14,6 +14,48 @@
     "branding/svg/sagnis-icon-white.svg",
     "branding/svg/sagnis-wordmark.svg",
     "branding/svg/sagnis-wordmark-white.svg",
-    "branding/svg/favicon.svg"
-  ]
+    "branding/svg/sagnis-favicon.svg",
+    "branding/svg/favicon.svg",
+    "branding/svg/sagnis-admin-mark.svg"
+  ],
+  "canonicalFiles": [
+    "branding/svg/sagnis-logo.svg",
+    "branding/svg/sagnis-logo-white.svg",
+    "branding/svg/sagnis-icon.svg",
+    "branding/svg/sagnis-icon-white.svg",
+    "branding/svg/sagnis-wordmark.svg",
+    "branding/svg/sagnis-wordmark-white.svg"
+  ],
+  "microMark": {
+    "viewBox": "0 0 32 32",
+    "description": "Simplified 3-bough tree silhouette (bold solid crown, open under-canopy negative space, sturdy flared trunk) separate from the canonical full-detail trace.",
+    "colors": {
+      "tile": "#F5F1E8",
+      "tree": "#2F5D3A",
+      "adminMark": "#FFFFFF",
+      "adminSurface": "#3D2D22"
+    },
+    "tileRadius": 7,
+    "brandingSvgs": [
+      "branding/svg/sagnis-favicon.svg",
+      "branding/svg/favicon.svg",
+      "branding/svg/sagnis-admin-mark.svg"
+    ],
+    "runtimeSvgs": [
+      "src/wp-includes/sagnis/assets/sagnis-favicon.svg",
+      "src/wp-includes/sagnis/assets/sagnis-admin-mark.svg"
+    ],
+    "pngSizes": [
+      16,
+      32,
+      48,
+      64
+    ],
+    "pngFiles": [
+      "src/wp-includes/sagnis/assets/sagnis-icon-16.png",
+      "src/wp-includes/sagnis/assets/sagnis-icon-32.png",
+      "src/wp-includes/sagnis/assets/sagnis-icon-48.png",
+      "src/wp-includes/sagnis/assets/sagnis-icon-64.png"
+    ]
+  }
 }
