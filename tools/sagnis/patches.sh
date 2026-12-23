@@ -85,8 +85,96 @@ verify)
 
 	echo "Verified ${#patches[@]} core patches apply cleanly to the baseline and reproduce the current tree."
 	;;
+check-apply)
+	CLEAN_DIR="${2:-}"
+	EXACT_FLAG="${3:-}"
+	if [[ -z "${CLEAN_DIR}" || ! -d "${CLEAN_DIR}" || ! -d "${CLEAN_DIR}/src" ]]; then
+		echo "Usage: bash tools/sagnis/patches.sh check-apply <clean-upstream-wordpress-develop-dir> [--exact]" >&2
+		exit 1
+	fi
+
+	STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sagnis-check-apply.XXXXXX")"
+	trap 'rm -rf "${STAGING_DIR}"' EXIT
+
+	while IFS= read -r target; do
+		if [[ ! -f "${CLEAN_DIR}/${target}" ]]; then
+			echo "Baseline directory is missing patch target: ${target}" >&2
+			exit 1
+		fi
+		mkdir -p "${STAGING_DIR}/$(dirname "${target}")"
+		cp "${CLEAN_DIR}/${target}" "${STAGING_DIR}/${target}"
+	done < <(
+		for patch_file in "${patches[@]}"; do
+			git apply --numstat "${patch_file}" | cut -f3
+		done | sort -u
+	)
+
+	(
+		cd "${STAGING_DIR}"
+		for patch_file in "${patches[@]}"; do
+			if ! git apply --check "${patch_file}"; then
+				echo "Patch does NOT apply forward to baseline: $(basename "${patch_file}")" >&2
+				exit 1
+			fi
+			git apply "${patch_file}"
+			echo "Applied cleanly forward: $(basename "${patch_file}")"
+		done
+	)
+
+	if [[ "${EXACT_FLAG}" == "--exact" ]]; then
+		while IFS= read -r target; do
+			if ! cmp "${ROOT_DIR}/${target}" "${STAGING_DIR}/${target}" >/dev/null; then
+				echo "Forward-applied patch output differs from repo file: ${target}" >&2
+				exit 1
+			fi
+		done < <(
+			for patch_file in "${patches[@]}"; do
+				git apply --numstat "${patch_file}" | cut -f3
+			done | sort -u
+		)
+		echo "Forward-applied baseline output matches repository files byte-for-byte."
+	fi
+
+	echo "Verified ${#patches[@]} core patches apply forward cleanly and in order to pristine upstream tree (${CLEAN_DIR})."
+	;;
+rebase-probe)
+	PROBE_DIR="${2:-}"
+	if [[ -z "${PROBE_DIR}" || ! -d "${PROBE_DIR}" || ! -d "${PROBE_DIR}/src" ]]; then
+		echo "Usage: bash tools/sagnis/patches.sh rebase-probe <newer-upstream-wordpress-tree-dir>" >&2
+		exit 1
+	fi
+
+	STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sagnis-rebase-probe.XXXXXX")"
+	trap 'rm -rf "${STAGING_DIR}"' EXIT
+
+	while IFS= read -r target; do
+		if [[ ! -f "${PROBE_DIR}/${target}" ]]; then
+			echo "Upstream tree is missing patch target: ${target}" >&2
+			exit 1
+		fi
+		mkdir -p "${STAGING_DIR}/$(dirname "${target}")"
+		cp "${PROBE_DIR}/${target}" "${STAGING_DIR}/${target}"
+	done < <(
+		for patch_file in "${patches[@]}"; do
+			git apply --numstat "${patch_file}" | cut -f3
+		done | sort -u
+	)
+
+	echo "Rebase probe (reporting only) against: ${PROBE_DIR}"
+	ok_count=0
+	for patch_file in "${patches[@]}"; do
+		name="$(basename "${patch_file}")"
+		if ( cd "${STAGING_DIR}" && git apply --check "${patch_file}" >/dev/null 2>&1 && git apply "${patch_file}" ); then
+			echo "  [OK] ${name} (cumulative apply clean)"
+			ok_count=$((ok_count + 1))
+		else
+			echo "  [CONFLICT] ${name} (needs manual refresh against this upstream snapshot)"
+		fi
+	done
+	echo "Rebase probe result: ${ok_count}/${#patches[@]} patches applied cumulatively cleanly (non-gating report)."
+	;;
 *)
-	echo "Usage: $0 {apply|verify}" >&2
+	echo "Usage: $0 {apply|verify|check-apply <clean-upstream-dir> [--exact]|rebase-probe <upstream-tree-dir>}" >&2
 	exit 1
 	;;
 esac
