@@ -31,13 +31,15 @@ function sagnis_filter_updates_screen_gettext( $translation, $text ) {
 		return 'Current Sagnis version: ' . esc_html( sagnis_version() ) . ' (WordPress compatibility %s)';
 	}
 
+	$about_link = '<a href="' . esc_url( admin_url( 'about.php' ) ) . '">About Sagnis</a>';
+
 	$map = array(
 		'WordPress Updates' => 'Sagnis Updates',
 		'You have the latest version of WordPress.' => 'Core updates are performed manually from verified Sagnis releases.',
 		'An updated version of WordPress is available.' => 'A Sagnis core update may be available from Sagnis Releases.',
 		'This site will not receive automatic updates for new versions of WordPress.' => 'Sagnis core does not receive automatic updates. Update Sagnis manually using a verified release ZIP.',
-		'On this screen, you can update to the latest version of WordPress, as well as update your themes, plugins, and translations.' => 'On this screen, you can review Sagnis version and manual core update guidance, as well as update your themes, plugins, and translations.',
-		'<strong>WordPress</strong> &mdash; Updating your WordPress installation is a simple one-click procedure: just <strong>click on the &#8220;Update now&#8221; button</strong> when you are notified that a new version is available.' => '<strong>Sagnis Core</strong> &mdash; Core updates are installed manually by downloading and installing a verified Sagnis release ZIP from GitHub Releases. Plugin and theme updates can be run from this screen.',
+		'On this screen, you can update to the latest version of WordPress, as well as update your themes, plugins, and translations.' => 'Sagnis is an enhancement layer on top of WordPress Core (' . $about_link . ') with its own release version and controlled core updates. Core is updated manually from verified Sagnis ZIPs so WordPress.org cannot overwrite it, while plugin and theme updates still run from this screen.',
+		'<strong>WordPress</strong> &mdash; Updating your WordPress installation is a simple one-click procedure: just <strong>click on the &#8220;Update now&#8221; button</strong> when you are notified that a new version is available.' => '<strong>Sagnis Core</strong> &mdash; Core updates are installed manually by downloading and installing a verified Sagnis release ZIP from GitHub Releases (check its SHA-256 checksum first). Plugin and theme updates can be run from this screen.',
 		'In most cases, WordPress will automatically apply maintenance and security updates in the background for you.' => 'Sagnis alpha does not apply automatic core updates in the background.',
 		'<a href="%1$s">Learn more about WordPress %2$s</a>.' => '<a href="%1$s">Learn more about Sagnis</a> (WordPress compatibility %2$s).',
 		'<a href="https://wordpress.org/documentation/article/dashboard-updates-screen/">Documentation on Updating WordPress</a>' => '<a href="' . esc_url( $docs_url ) . '">Sagnis Documentation</a>',

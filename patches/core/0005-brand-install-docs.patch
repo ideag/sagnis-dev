@@ -1,6 +1,6 @@
 --- a/src/readme.html
 +++ b/src/readme.html
-@@ -4,95 +4,81 @@
+@@ -4,95 +4,89 @@
  	<meta name="viewport" content="width=device-width" />
  	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
  	<meta name="robots" content="noindex,nofollow" />
@@ -23,13 +23,21 @@
 +<div class="readme-brand">
 +	<a href="https://sagnis.org/"><img src="wp-includes/sagnis/assets/sagnis-logo.svg" alt="Sagnis" width="240" /></a>
 +</div>
-+<p class="readme-subtitle">Calm, earthy publishing built on open-source WordPress technology.</p>
++<p class="readme-subtitle">An enhancement layer on top of WordPress Core.</p>
  
 -<h2>First Things First</h2>
 -<p>Welcome. WordPress is a very special project to me. Every developer and contributor adds something unique to the mix, and together we create something beautiful that I am proud to be a part of. Thousands of hours have gone into WordPress, and we are dedicated to making it better every day. Thank you for making it part of your world.</p>
 -<p style="text-align: right">&#8212; Matt Mullenweg</p>
 +<h2>About Sagnis</h2>
-+<p>Welcome to Sagnis. Sagnis is a distribution built on WordPress core with its own visual identity, earthy palette, and compatibility with the WordPress plugin and theme ecosystem. This alpha release is <strong>Sagnis 1.0.0-alpha.1</strong> on <strong>WordPress 7.2 compatibility</strong> and supports English (<code>en_US</code>) as the initial language.</p>
++<p>Sagnis is an enhancement layer on top of WordPress Core, packaged as a complete, tested WordPress-compatible release. Hooks and filters are used wherever they suffice; a small number of reviewed patches cover only what plugins cannot cleanly reach. The result improves WordPress from installation and login onward while staying compatible with the broader WordPress ecosystem.</p>
++<p><strong>What improves today:</strong></p>
++<ul>
++	<li><strong>Less clutter and less background work:</strong> removal is an enhancement. Sagnis drops the dashboard Events and News widget and its RSS fetches, the browser nag, remote Serve Happy pings, Hello Dolly, and core checksum lookups, making room for future features.</li>
++	<li><strong>Fewer unnecessary calls home:</strong> no site URL in WordPress.org User-Agents, no event location lookups, and minimized plugin and theme update checks (Version only, with non-WordPress.org <code>Update URI</code> items excluded). Plugin and theme update checks and downloads still connect to WordPress.org by design.</li>
++	<li><strong>Upstream bug fixes sooner:</strong> Sagnis ships compatibility-preserving fixes for stalled WordPress core bugs ahead of upstream release cycles, including guards against the <code>wp_update_plugins()</code> missing-<code>no_update</code> fatal.</li>
++	<li><strong>Full ecosystem compatibility:</strong> plugins, themes, blocks, hooks, APIs, and WXR formats keep working. Bundled WordPress themes are unmodified and the package bundles zero plugins; plugins and themes from WordPress.org keep their own names, branding, and attribution. Sagnis branding is simply the identity of its own release package.</li>
++</ul>
++<p>This package is <strong>Sagnis 1.0.0-alpha.1</strong> on <strong>WordPress 7.2 compatibility</strong>. Early alpha builds run in English (<code>en_US</code>, with core UI language packs temporarily disabled) and install as a single site by default; core updates are manual verified ZIPs. Roadmap direction on the way to 1.0 (not shipped in this alpha) includes multisite under the hood for every site (#48), native multilingual content publishing on that foundation (#49), and rebasing promptly onto the latest stable WordPress core (#28). Restoring stock WordPress UI language packs in beta.1 (#7) restores a standard core feature rather than adding a new one.</p>
  
 -<h2>Installation: Famous 5-minute install</h2>
 +<h2>Installation: 5-minute install</h2>
@@ -49,30 +57,30 @@
 -	<li>Once the configuration file is set up, the installer will set up the tables needed for your site. If there is an error, double check your <code>wp-config.php</code> file, and try again. If it fails again, please go to the <a href="https://wordpress.org/support/forums/">WordPress support forums</a> with as much data as you can gather.</li>
 -	<li><strong>If you did not enter a password, note the password given to you.</strong> If you did not provide a username, it will be <code>admin</code>.</li>
 -	<li>The installer should then send you to the <a href="wp-login.php">login page</a>. Sign in with the username and password you chose during the installation. If a password was generated for you, you can then click on &#8220;Profile&#8221; to change the password.</li>
+-</ol>
+-
+-<h2>Updating</h2>
+-<h3>Using the Automatic Updater</h3>
+-<ol>
+-	<li>Open <span class="file"><a href="wp-admin/update-core.php">wp-admin/update-core.php</a></span> in your browser and follow the instructions.</li>
+-	<li>You wanted more, perhaps? That&#8217;s it!</li>
 +	<li>The installer sets up the database tables for your site. If you run into trouble, check your <code>wp-config.php</code> credentials and report unresolved issues on <a href="https://github.com/sagnis/sagnis-dev/issues">Sagnis GitHub Issues</a>.</li>
 +	<li>The installer sends you to the <a href="wp-login.php">login page</a>. Sign in with the administrator account you chose during installation.</li>
  </ol>
  
--<h2>Updating</h2>
--<h3>Using the Automatic Updater</h3>
+-<h3>Updating Manually</h3>
 +<h2>Updating Sagnis (Manual in Alpha)</h2>
-+<p><strong>Important:</strong> In Sagnis alpha releases, automatic core updates and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. Update Sagnis manually using verified release packages.</p>
++<p><strong>Important:</strong> Sagnis reports its own release version separately from WordPress compatibility (7.2). In Sagnis alpha releases, automatic core updates and WordPress.org core replacement updates are disabled so upstream packages cannot overwrite Sagnis. The Updates screen includes a Sagnis release card linking to GitHub Releases ZIPs, release notes, and SHA-256 checksums (with fallback links if GitHub is unreachable). Update Sagnis manually using verified release packages from GitHub Releases.</p>
  <ol>
--	<li>Open <span class="file"><a href="wp-admin/update-core.php">wp-admin/update-core.php</a></span> in your browser and follow the instructions.</li>
--	<li>You wanted more, perhaps? That&#8217;s it!</li>
+-	<li>Before you update anything, make sure you have backup copies of any files you may have modified such as <code>index.php</code>.</li>
+-	<li>Delete your old WordPress files, saving ones you&#8217;ve modified.</li>
+-	<li>Upload the new files.</li>
+-	<li>Point your browser to <span class="file"><a href="wp-admin/upgrade.php">/wp-admin/upgrade.php</a>.</span></li>
 +	<li>Back up your database and site files before updating.</li>
 +	<li>Download the newer Sagnis release ZIP and its SHA-256 checksum from <a href="https://github.com/sagnis/sagnis-dev/releases">Sagnis GitHub Releases</a> and verify the checksum.</li>
 +	<li>Unpack the new release and upload the updated core files to your site, keeping your existing <code>wp-content/</code> folder and <code>wp-config.php</code> intact.</li>
 +	<li>Open <span class="file"><a href="wp-admin/upgrade.php">wp-admin/upgrade.php</a></span> in your browser to complete any database updates.</li>
  </ol>
--
--<h3>Updating Manually</h3>
--<ol>
--	<li>Before you update anything, make sure you have backup copies of any files you may have modified such as <code>index.php</code>.</li>
--	<li>Delete your old WordPress files, saving ones you&#8217;ve modified.</li>
--	<li>Upload the new files.</li>
--	<li>Point your browser to <span class="file"><a href="wp-admin/upgrade.php">/wp-admin/upgrade.php</a>.</span></li>
--</ol>
 +<p>Plugin and theme updates remain available on the <span class="file"><a href="wp-admin/update-core.php">Updates</a></span> screen. Automatic plugin and theme updates are off by default on new installs, and can be enabled per item in the admin.</p>
  
  <h2>Migrating from other systems</h2>

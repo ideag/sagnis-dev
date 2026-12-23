@@ -1,6 +1,6 @@
 # Sagnis development and packaging
 
-Sagnis is a downstream WordPress distribution. This repository owns the source snapshot, dependency integration, build automation, and packaging logic used to produce its installable ZIP files.
+Sagnis is an enhancement layer on top of WordPress Core, packaged as a complete WordPress-compatible release. It improves WordPress in ways not reachable through hooks and filters alone — while maintaining compatibility with the broader WordPress ecosystem. This repository owns the source snapshot, dependency integration, build automation, and packaging logic used to produce its installable ZIP files.
 
 **Current status:** source/bootstrap only. Test packages are not official Sagnis releases. Rebranding and the release-gate checks in [issue #2](https://github.com/sagnis/sagnis-dev/issues/2) must be completed before the first versioned release.
 
@@ -101,9 +101,9 @@ Sagnis runtime identity is separated from WordPress API compatibility so upstrea
 
 - `src/wp-includes/sagnis/` — Sagnis version (`1.0.0-alpha.1`), product and support URLs, logo/icon assets, login, installer (`gettext` + `style_loader_tag`), and metadata hooks, and the manual-only core update policy.
 - `src/wp-admin/sagnis/` — admin-only hooks for the Sagnis welcome panel, admin styles, and Sagnis palette CSS variables.
-- `patches/core/` — numbered `.patch` files for unavoidable direct edits to upstream core files. See [`patches/README.md`](patches/README.md) for the current patch inventory and rationale.
+- `patches/core/` — numbered `.patch` files for unavoidable direct edits to upstream core files. See [`patches/README.md`](patches/README.md) for the current patch inventory and rationale. Early Bootstrap v1 load-order and load-time rules are documented in [`docs/bootstrap.md`](docs/bootstrap.md).
 
-Version mapping: **Sagnis `1.0.0-alpha.1`** is the distribution release version (`sagnis_version()`), separate from the **WordPress `7.2`** compatibility version (`$wp_version` / `wp_get_wp_version()`, never modified). Prerelease iterations follow the series `1.0.0-alpha.1`, `1.0.0-alpha.2`, … (`alpha.x` builds may repeat) before `1.0.0-beta.1` and the stable `1.0.0` release. Pre-release builds are **English-only (`en_US`)** for MVP: the installer skips the language-pack step, and localized Sagnis support is not claimed before #7 is complete.
+Version mapping: **Sagnis `1.0.0-alpha.1`** is the distribution release version (`sagnis_version()`), separate from the **WordPress `7.2`** compatibility version (`$wp_version` / `wp_get_wp_version()`, never modified; source baseline `7.2.0` for early alpha). Prerelease iterations follow the series `1.0.0-alpha.1`, `1.0.0-alpha.2`, … (`alpha.x` builds may repeat) before `1.0.0-beta.1` and the stable `1.0.0` release. Early alpha builds are **English-only (`en_US`)** and **single-site by default** for MVP: the installer skips the language-pack step and localized Sagnis support is not claimed. Restoring stock WordPress UI language packs (#7) is targeted for `beta.1` as restoration of a core capability, not a new Sagnis feature. Roadmap direction on the way to `1.0` (not shipped in alpha.1) includes **multisite under the hood for every site** (#48), **native multilingual content publishing** on that foundation (#49), and **following the latest stable WordPress core promptly** (#28 — core updates stay manual verified ZIPs in alpha/beta).
 
 The pre-release core-update policy disables WordPress.org core version-check requests, upstream core offers, automatic core updates, and upstream core ZIP downloads. Plugin and theme update checks and manual updates remain enabled, while plugin and theme automatic updates are disabled by default on new installs. Plugin and theme updates are left untouched.
 
@@ -124,6 +124,10 @@ The Sagnis package does not bundle Hello Dolly: `src/wp-content/plugins/hello.ph
 ### Patch and brand tests
 
 `npm run test:sagnis` runs brand asset verification, core patch verification (proves patches reverse cleanly to baseline and apply forward to reproduce `src/`), and `tests/sagnis/brand-tests.php`. PHP CLI is required. `npm run patches:apply` applies all core patches idempotently to an unpatched source tree.
+
+## Governance direction
+
+Once Sagnis has gained traction and a contributor community, we plan to move toward **contribution-rooted governance**: making or influencing project decisions will require a **track record of being net-positive to the project**. That means constructive work that leaves the project better off — code, review, testing, triage, security work, documentation, and community care — rather than status, volume of noise, or purchased influence. This is a future intent, not active voting rules in current alpha builds: no voting council, rigid scoring formula, or governance seats exist today.
 
 ## Custom hook naming convention
 
