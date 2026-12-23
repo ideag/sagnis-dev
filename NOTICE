@@ -1,0 +1,12 @@
+Sagnis
+Copyright (C) 2026 Sagnis contributors
+
+Sagnis-owned code is licensed under the GNU General Public License, version 2
+or (at your option) any later version (GPL-2.0-or-later).
+
+Sagnis is built on WordPress (Copyright 2011-2026 WordPress contributors),
+which is likewise licensed under GPL version 2 or later. Upstream copyright
+notices remain in their respective files. Bundled plugins, themes, and
+third-party libraries retain their own licenses and attributions.
+
+Source code and build instructions: https://github.com/sagnis/sagnis-dev
