@@ -472,8 +472,8 @@ function sagnis_release_render_update_core_notice() {
 		$notice_class = 'notice-success';
 	}
 
-	if ( sagnis_branding_hidden() ) {
-		sagnis_release_render_neutral_update_core_notice( $current, $compat, $state, $latest, $result, $notice_class, $rel_url );
+	if ( ! sagnis_branding_is_sagnis() ) {
+		sagnis_release_render_neutral_update_core_notice( $current, $compat, $state, $latest, $result, $notice_class );
 		return;
 	}
 
@@ -561,9 +561,8 @@ function sagnis_release_render_update_core_notice() {
  * @param array|null  $latest       Latest release record or null.
  * @param array       $result       Cached/fetched release status.
  * @param string      $notice_class Notice CSS class.
- * @param string      $rel_url      Releases web URL.
  */
-function sagnis_release_render_neutral_update_core_notice( $current, $compat, $state, $latest, $result, $notice_class, $rel_url ) {
+function sagnis_release_render_neutral_update_core_notice( $current, $compat, $state, $latest, $result, $notice_class ) {
 	echo '<div class="notice ' . esc_attr( $notice_class ) . ' inline sagnis-release-card" style="padding:12px 16px;">';
 	echo '<h2 class="title">' . esc_html( 'Manual Core Updates' ) . '</h2>';
 
@@ -657,7 +656,7 @@ function sagnis_release_render_dashboard_notice() {
 	}
 
 	$link = function_exists( 'self_admin_url' ) ? self_admin_url( 'update-core.php' ) : 'update-core.php';
-	if ( sagnis_branding_hidden() ) {
+	if ( ! sagnis_branding_is_sagnis() ) {
 		echo '<div class="notice notice-info sagnis-release-dashboard-notice">';
 		echo '<p>' . esc_html( sprintf( 'A new release version (%s) is available for manual download (you are running %s). ', $cached['latest']['version'], sagnis_version() ) ) . '<a href="' . esc_url( $link ) . '">' . esc_html( 'Review on the Updates screen' ) . '</a></p>';
 		echo '</div>';

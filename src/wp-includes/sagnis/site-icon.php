@@ -74,8 +74,14 @@ function sagnis_filter_site_icon_url( $url, $size = 512, $blog_id = 0 ) {
 		return $url;
 	}
 
-	if ( sagnis_branding_hidden() ) {
-		// Omit the fallback Sagnis favicon; keep custom uploaded site icons untouched.
+	if ( ! sagnis_branding_is_sagnis() ) {
+		if ( ! sagnis_branding_is_stock() ) {
+			$theme = sagnis_branding_theme();
+			if ( ! empty( $theme['favicon_url'] ) ) {
+				return (string) $theme['favicon_url'];
+			}
+		}
+		// Omit Sagnis fallback favicon; custom uploaded site icons are never touched.
 		return '';
 	}
 
@@ -88,7 +94,7 @@ function sagnis_filter_site_icon_url( $url, $size = 512, $blog_id = 0 ) {
  * the fallback micro-mark 32px and full-detail 192px PNGs at priority 99.
  */
 function sagnis_add_vector_favicon() {
-	if ( sagnis_branding_hidden() ) {
+	if ( ! sagnis_branding_is_sagnis() ) {
 		return;
 	}
 

@@ -18,18 +18,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sagnis_filter_browser_title( $browser_title ) {
 	$browser_title = (string) $browser_title;
 
-	if ( sagnis_branding_hidden() ) {
-		$neutral = preg_replace( '/\s*(?:&#8212;|&mdash;|—|–|-)\s*WordPress$/u', '', $browser_title );
-		if ( is_string( $neutral ) && '' !== trim( $neutral ) && $neutral !== $browser_title ) {
-			return $neutral;
-		}
+	if ( sagnis_branding_is_stock() ) {
+		return $browser_title;
+	}
+
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		$brand = isset( $theme['brand_name'] ) ? (string) $theme['brand_name'] : sagnis_branding_site_name();
 		if ( str_ends_with( $browser_title, 'WordPress' ) ) {
-			$neutral = trim( substr( $browser_title, 0, -strlen( 'WordPress' ) ) );
-			if ( '' !== $neutral ) {
-				return $neutral;
-			}
+			return substr( $browser_title, 0, -strlen( 'WordPress' ) ) . $brand;
 		}
-		return sagnis_branding_site_name();
+		return $browser_title . ' &#8212; ' . $brand;
 	}
 
 	if ( str_ends_with( $browser_title, 'WordPress' ) ) {
@@ -58,8 +57,9 @@ function sagnis_filter_login_title( $login_title ) {
  * @return string
  */
 function sagnis_filter_mail_from_name( $from_name ) {
-	if ( sagnis_branding_hidden() ) {
-		return sagnis_branding_site_name();
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		return isset( $theme['brand_name'] ) && '' !== $theme['brand_name'] ? (string) $theme['brand_name'] : sagnis_branding_site_name();
 	}
 
 	return 'Sagnis';
@@ -82,10 +82,14 @@ function sagnis_filter_admin_title( $admin_title ) {
  * @return string
  */
 function sagnis_login_header_text( $text ) {
-	unset( $text );
-	if ( sagnis_branding_hidden() ) {
-		return sagnis_branding_site_name();
+	if ( sagnis_branding_is_stock() ) {
+		return $text;
 	}
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		return isset( $theme['brand_name'] ) && '' !== $theme['brand_name'] ? (string) $theme['brand_name'] : sagnis_branding_site_name();
+	}
+	unset( $text );
 	return __( 'Sagnis' );
 }
 
@@ -96,8 +100,12 @@ function sagnis_login_header_text( $text ) {
  * @return string
  */
 function sagnis_filter_login_headerurl( $url ) {
-	if ( sagnis_branding_hidden() ) {
-		return home_url( '/' );
+	if ( sagnis_branding_is_stock() ) {
+		return $url;
+	}
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		return ! empty( $theme['link_url'] ) ? (string) $theme['link_url'] : home_url( '/' );
 	}
 
 	return sagnis_home_url();
@@ -110,17 +118,54 @@ function sagnis_filter_login_headerurl( $url ) {
  * @return string[]
  */
 function sagnis_filter_login_body_class( $classes ) {
-	if ( sagnis_branding_hidden() && is_array( $classes ) ) {
-		$classes[] = 'login-white-label';
+	if ( ! is_array( $classes ) || sagnis_branding_is_sagnis() ) {
+		return $classes;
 	}
-
+	$classes[] = sagnis_branding_is_stock() ? 'login-sagnis-stock' : 'login-sagnis-custom';
 	return $classes;
+}
+
+/**
+ * Prints minimal custom-brand login logo and accent CSS (local or validated URL, escaped).
+ */
+function sagnis_print_custom_login_styles() {
+	if ( sagnis_branding_is_sagnis() || sagnis_branding_is_stock() ) {
+		return;
+	}
+	$theme  = sagnis_branding_theme();
+	$logo   = isset( $theme['logo_url'] ) ? (string) $theme['logo_url'] : '';
+	$w      = isset( $theme['logo_width'] ) ? (int) $theme['logo_width'] : 180;
+	$h      = isset( $theme['logo_height'] ) ? (int) $theme['logo_height'] : 64;
+	$accent = isset( $theme['accent_color'] ) ? (string) $theme['accent_color'] : '';
+
+	echo '<style id="sagnis-custom-brand-login">';
+	if ( '' !== $logo ) {
+		echo '.login h1 a{background-image:url("' . esc_url( $logo ) . '")!important;background-size:contain;background-position:center center;background-repeat:no-repeat;width:' . (int) $w . 'px!important;max-width:100%;height:' . (int) $h . 'px!important;text-indent:-9999px;display:block;margin:0 auto 24px;overflow:hidden;}';
+	} else {
+		echo '.login h1 a{background-image:none!important;width:auto;max-width:100%;height:auto;text-indent:0;font-size:24px;font-weight:600;line-height:1.3;display:inline-block;margin:0 auto 24px;}';
+	}
+	if ( '' !== $accent && preg_match( '/^#[0-9A-Fa-f]{6}$/', $accent ) ) {
+		echo '.login .button-primary{background-color:' . esc_attr( $accent ) . ';border-color:' . esc_attr( $accent ) . ';}';
+	}
+	echo '</style>' . "\n";
 }
 
 /**
  * Enqueues the Sagnis login identity stylesheet.
  */
 function sagnis_login_enqueue_scripts() {
+	if ( sagnis_branding_is_stock() ) {
+		// Stock theme uses WordPress core login.css and local logo untouched.
+		return;
+	}
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		if ( ! empty( $theme['stylesheet_url'] ) ) {
+			wp_enqueue_style( 'sagnis-branding-login', (string) $theme['stylesheet_url'], array(), sagnis_version() );
+		}
+		return;
+	}
+
 	wp_enqueue_style(
 		'sagnis-login',
 		sagnis_asset_url( 'login.css' ),
@@ -135,8 +180,16 @@ function sagnis_login_enqueue_scripts() {
  * @return string
  */
 function sagnis_filter_admin_footer_text() {
-	if ( sagnis_branding_hidden() ) {
-		return '<span id="footer-thankyou">' . esc_html( sagnis_branding_site_name() ) . '</span>';
+	if ( sagnis_branding_is_stock() ) {
+		$text = sprintf(
+			__( 'Thank you for creating with <a href="%s">WordPress</a>.' ),
+			esc_url( 'https://wordpress.org/' )
+		);
+		return '<span id="footer-thankyou">' . $text . '</span>';
+	}
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		return '<span id="footer-thankyou">' . esc_html( (string) $theme['footer_text'] ) . '</span>';
 	}
 
 	return sprintf(
@@ -159,8 +212,12 @@ function sagnis_filter_admin_footer_text() {
 function sagnis_filter_update_footer( $content ) {
 	unset( $content );
 
-	if ( sagnis_branding_hidden() ) {
-		return '';
+	if ( sagnis_branding_is_stock() ) {
+		return esc_html( sprintf( 'Release %1$s (WordPress %2$s compatibility)', sagnis_version(), sagnis_wordpress_compatibility_version() ) );
+	}
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme = sagnis_branding_theme();
+		return esc_html( $theme['brand_name'] . ' ' . sagnis_version() . ' (WordPress compatibility ' . sagnis_wordpress_compatibility_version() . ')' );
 	}
 
 	return sprintf(
@@ -182,9 +239,12 @@ function sagnis_filter_update_footer( $content ) {
 function sagnis_filter_update_right_now_text( $content ) {
 	unset( $content );
 
-	if ( sagnis_branding_hidden() ) {
-		/* translators: 1: Compatibility version number, 2: Active theme name. */
-		return esc_html__( 'Version %1$s running %2$s theme.' );
+	if ( ! sagnis_branding_is_sagnis() ) {
+		// Preserve both %1$s (WordPress compatibility version) and %2$s (theme name) placeholders.
+		return 'Release ' . esc_html( sagnis_version() ) . ' (WordPress %1$s) ' . sprintf(
+			__( 'running %s theme.' ),
+			'%2$s'
+		);
 	}
 
 	return 'Sagnis ' . esc_html( sagnis_version() ) . ' (WordPress %1$s) ' . sprintf(
@@ -238,8 +298,8 @@ function sagnis_emit_generator_filter( $generator, $type ) {
 	$resolved_type = sagnis_resolve_generator_type( $generator, $type );
 	$core_type     = is_string( $type ) ? $type : '';
 
-	if ( sagnis_branding_hidden() ) {
-		// Sagnis generator markup was omitted; still fire sagnis.the_generator with ''.
+	if ( ! sagnis_branding_is_sagnis() ) {
+		// Omit distribution generator meta in non-Sagnis themes; still fire sagnis.the_generator with ''.
 		$generator = '';
 	}
 
@@ -249,8 +309,8 @@ function sagnis_emit_generator_filter( $generator, $type ) {
 function sagnis_filter_the_generator( $generator_generator, $type ) {
 	$type = sagnis_resolve_generator_type( $generator_generator, $type );
 
-	if ( sagnis_branding_hidden() ) {
-		// Omit generator output (never fall back to WordPress tags), except WXR export.
+	if ( ! sagnis_branding_is_sagnis() ) {
+		// Omit generator output (never fall back to upstream tags), except WXR export.
 		return 'export' === $type ? $generator_generator : '';
 	}
 	$version = esc_attr( sagnis_version() );
@@ -308,21 +368,32 @@ function sagnis_filter_admin_bar_menu( $wp_admin_bar ) {
 		return;
 	}
 
-	if ( sagnis_branding_hidden() ) {
+	if ( sagnis_branding_is_stock() ) {
+		// Full stock WordPress admin bar chrome and submenu untouched.
+		return;
+	}
+
+	if ( ! sagnis_branding_is_sagnis() ) {
+		$theme     = sagnis_branding_theme();
 		$logo_node = $wp_admin_bar->get_node( 'wp-logo' );
 		if ( is_object( $logo_node ) ) {
 			$meta               = isset( $logo_node->meta ) && is_array( $logo_node->meta ) ? $logo_node->meta : array();
-			$meta['menu_title'] = __( 'Dashboard' );
+			$brand              = (string) $theme['brand_name'];
+			$meta['menu_title'] = $brand;
+			$logo_url           = isset( $theme['logo_url'] ) ? (string) $theme['logo_url'] : '';
 
-			$neutral_args = array(
-				'id'    => 'wp-logo',
-				'title' => __( 'Dashboard' ),
-				'meta'  => $meta,
+			$title_html = '' !== $logo_url
+				? '<img class="sagnis-custom-admin-logo" src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( $brand ) . '" style="height:24px;max-width:180px;width:auto;display:inline-block;vertical-align:middle;" /><span class="screen-reader-text">' . esc_html( $brand ) . '</span>'
+				: esc_html( $brand );
+
+			$wp_admin_bar->add_node(
+				array(
+					'id'    => 'wp-logo',
+					'title' => $title_html,
+					'meta'  => $meta,
+					'href'  => ! empty( $theme['link_url'] ) ? (string) $theme['link_url'] : admin_url(),
+				)
 			);
-			if ( ! empty( $logo_node->href ) ) {
-				$neutral_args['href'] = admin_url();
-			}
-			$wp_admin_bar->add_node( $neutral_args );
 		}
 
 		$brand_children = array( 'about', 'contribute', 'documentation', 'learn', 'support-forums', 'feedback' );
@@ -332,17 +403,8 @@ function sagnis_filter_admin_bar_menu( $wp_admin_bar ) {
 			}
 			if ( method_exists( $wp_admin_bar, 'remove_node' ) ) {
 				$wp_admin_bar->remove_node( $node_id );
-			} else {
-				$wp_admin_bar->add_node(
-					array(
-						'id'    => $node_id,
-						'title' => __( 'Dashboard' ),
-						'href'  => admin_url(),
-					)
-				);
 			}
 		}
-
 		return;
 	}
 
@@ -475,4 +537,5 @@ add_filter( 'the_generator', 'sagnis_filter_the_generator', 10, 2 );
 add_filter( 'the_generator', 'sagnis_emit_generator_filter', 9999, 2 );
 add_filter( 'wp_mail_from_name', 'sagnis_filter_mail_from_name' );
 add_action( 'login_enqueue_scripts', 'sagnis_login_enqueue_scripts' );
+add_action( 'login_head', 'sagnis_print_custom_login_styles', 99 );
 add_action( 'admin_bar_menu', 'sagnis_filter_admin_bar_menu', 999 );

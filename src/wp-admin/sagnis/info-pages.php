@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return true
  */
 function sagnis_should_replace_about_privacy_body() {
-	return true;
+	return sagnis_branding_is_sagnis();
 }
 
 /**
@@ -26,7 +26,7 @@ function sagnis_should_replace_about_privacy_body() {
  * @return true
  */
 function sagnis_should_replace_about_contribute_body() {
-	return true;
+	return sagnis_branding_is_sagnis();
 }
 
 /**
@@ -36,7 +36,7 @@ function sagnis_should_replace_about_contribute_body() {
  */
 function sagnis_info_page_tabs( $active_tab ) {
 	$tabs = array(
-		'about'      => array( admin_url( 'about.php' ), sagnis_branding_hidden() ? __( 'About' ) : __( 'About Sagnis' ) ),
+		'about'      => array( admin_url( 'about.php' ), __( 'About Sagnis' ) ),
 		'credits'    => array( admin_url( 'credits.php' ), __( 'Credits' ) ),
 		'freedoms'   => array( admin_url( 'freedoms.php' ), __( 'Freedoms' ) ),
 		'privacy'    => array( admin_url( 'privacy.php' ), __( 'Privacy' ) ),

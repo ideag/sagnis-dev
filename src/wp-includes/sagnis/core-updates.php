@@ -139,7 +139,7 @@ function sagnis_core_update_policy_notice() {
 		return;
 	}
 
-	if ( sagnis_branding_hidden() ) {
+	if ( ! sagnis_branding_is_sagnis() ) {
 		$message = __( 'Core updates are performed manually using a verified release ZIP. Automatic and WordPress.org core replacement updates are disabled; plugin and theme updates remain available.', 'sagnis' );
 		printf( '<div class="notice notice-info"><p>%s</p></div>', wp_kses_post( $message ) );
 		return;

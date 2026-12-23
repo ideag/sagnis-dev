@@ -23,7 +23,7 @@ function sagnis_filter_dashboard_gettext( $translation, $text ) {
 		return $translation;
 	}
 
-	if ( sagnis_branding_hidden() ) {
+	if ( ! sagnis_branding_is_sagnis() ) {
 		$neutral_map = array(
 			'Welcome to your WordPress Dashboard!' => 'Welcome to your Dashboard!',
 			'The Dashboard is the first place you will come to every time you log into your site. It is where you will find all your WordPress tools. If you need help, just click the &#8220;Help&#8221; tab above the screen title.' => 'Use your Dashboard to manage content, customize your site, and review updates. Core updates are manual, while plugin and theme updates work normally. Click the &#8220;Help&#8221; tab above for screen-specific help.',
@@ -74,7 +74,7 @@ function sagnis_dashboard_help_hooks() {
 		}
 	}
 
-	if ( sagnis_branding_hidden() ) {
+	if ( ! sagnis_branding_is_sagnis() ) {
 		$sidebar = '<p><strong>' . esc_html__( 'For more information:' ) . '</strong></p>'
 			. '<p><a href="' . esc_url( admin_url( 'about.php' ) ) . '">' . esc_html__( 'About' ) . '</a></p>'
 			. '<p><a href="' . esc_url( admin_url( 'update-core.php' ) ) . '">' . esc_html__( 'Updates screen' ) . '</a></p>'

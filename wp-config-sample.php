@@ -91,10 +91,9 @@ define( 'WP_DEBUG', false );
 
 
 
-// Sagnis white-label option: set to true to hide visible Sagnis branding (logos,
-// Sagnis links, titles, footers, and generator tags) on login and admin screens.
-// Core update protections, privacy defaults, and version functions stay unchanged.
-// define( 'SAGNIS_HIDE_BRANDING', true );
+// Sagnis branding theme: 'sagnis' (default), 'stock' (normal WordPress look with accurate versions), or a custom folder slug
+// from wp-content/sagnis/branding/<slug>/ containing theme.json and its assets. See wp-content/sagnis/branding/README.md.
+// define( 'SAGNIS_BRANDING_MODE', 'stock' );
 
 /* That's all, stop editing! Happy publishing. */
 

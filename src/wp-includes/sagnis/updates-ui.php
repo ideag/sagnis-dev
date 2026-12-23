@@ -24,12 +24,12 @@ function sagnis_filter_updates_screen_gettext( $translation, $text ) {
 		return $translation;
 	}
 
-	if ( sagnis_branding_hidden() ) {
+	if ( ! sagnis_branding_is_sagnis() ) {
 		// Neutral manual-update labels; keep upstream documentation/support links ($translation)
 		// and %s placeholders untouched rather than substituting Sagnis links.
 		$neutral_map = array(
 			'WordPress Updates' => 'Core Updates',
-			'Current version: %s' => 'Core version: %s',
+			'Current version: %s' => 'WordPress compatibility version: %s',
 			'You have the latest version of WordPress.' => 'Core updates are performed manually using a verified release ZIP.',
 			'An updated version of WordPress is available.' => 'A new release version may be available for manual download from GitHub Releases.',
 			'This site will not receive automatic updates for new versions of WordPress.' => 'Core does not receive automatic updates. Update manually using a verified release ZIP.',

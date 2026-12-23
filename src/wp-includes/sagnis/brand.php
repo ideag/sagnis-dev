@@ -13,50 +13,7 @@ if ( ! defined( 'SAGNIS_VERSION' ) ) {
 	define( 'SAGNIS_VERSION', '1.0.0-alpha.1' );
 }
 
-/**
- * Returns whether visible Sagnis branding is hidden (white-label mode).
- *
- * Evaluated at hook/render time so wp-config.php definitions and the
- * sagnis.branding_hidden filter both apply dynamically.
- *
- * @return bool
- */
-function sagnis_branding_hidden() {
-	$hidden = (bool) ( defined( 'SAGNIS_HIDE_BRANDING' ) && SAGNIS_HIDE_BRANDING );
-
-	/**
-	 * Filters whether visible Sagnis branding is hidden.
-	 *
-	 * Display-level white-labeling only: core update protections, outbound
-	 * call-home minimization, and PHP version constants/functions are unaffected.
-	 *
-	 * @param bool $hidden Whether visible Sagnis branding is hidden.
-	 */
-	return (bool) apply_filters( 'sagnis.branding_hidden', $hidden );
-}
-
-/**
- * Returns the site name used for neutral white-label labels and titles.
- *
- * @return string
- */
-function sagnis_branding_site_name() {
-	if ( function_exists( 'get_option' ) ) {
-		$name = get_option( 'blogname' );
-		if ( is_string( $name ) && '' !== trim( $name ) ) {
-			return $name;
-		}
-	}
-
-	if ( function_exists( 'get_bloginfo' ) ) {
-		$name = get_bloginfo( 'name' );
-		if ( is_string( $name ) && '' !== trim( $name ) ) {
-			return $name;
-		}
-	}
-
-	return 'Site';
-}
+require_once __DIR__ . '/branding-themes.php';
 
 /**
  * Returns the Sagnis distribution version.
