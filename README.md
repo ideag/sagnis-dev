@@ -2,7 +2,15 @@
 
 Sagnis is an enhancement layer on top of WordPress Core, packaged as a complete WordPress-compatible release. It improves WordPress in ways not reachable through hooks and filters alone — while maintaining compatibility with the broader WordPress ecosystem.
 
-This repository contains the Sagnis-owned WordPress 7.2.0 baseline and packaging automation. See [SAGNIS.md](SAGNIS.md) for the dependency model, local build instructions, test ZIP packaging, CI, governance direction, and release gate. The vector and raster brand asset library is in [branding/](branding/README.md).
+This repository contains the Sagnis-owned **WordPress `7.2.0` source baseline** (WordPress compatibility version `7.2`) and packaging automation. See [SAGNIS.md](SAGNIS.md) for the dependency model, local build instructions, test ZIP packaging, CI, governance direction, and release gate. The vector and raster brand asset library is in [branding/](branding/README.md).
+
+**Current status:** pre-release (`1.0.0-alpha.1`) source and packaging bootstrap only. Packages produced by CI or `npm run package:test` are test builds for validation, not official Sagnis releases. No official Sagnis release is published until the rebranding, core-update policy, and installation validation gates tracked in [#2](https://github.com/sagnis/sagnis-dev/issues/2) are complete.
+
+## Security and licensing
+
+- **Security reporting:** report suspected vulnerabilities privately via [GitHub Security Advisories](https://github.com/sagnis/sagnis-dev/security/advisories/new) — not public issues. See [SECURITY.md](SECURITY.md) for supported versions, response targets, and upstream coordination.
+- **Licensing and attribution:** WordPress core is licensed under the GNU GPL version 2 or later (see `src/license.txt`), with copyright and upstream contributor attribution preserved; the root [`LICENSE`](LICENSE) file for this repository is GPL version 3. Bundled plugins and themes retain their own licenses and upstream attribution. License notices for bundled third-party code remain in their respective directories.
+- **Source offer and reproducible builds:** complete source, build scripts, pinned dependency locks, and Sagnis-specific patches are published in this public repository. See [SAGNIS.md](SAGNIS.md) (`npm ci` and `npm run build`) to build the corresponding production installation from source.
 
 The remainder of this file is the upstream WordPress development documentation retained for contributors.
 
