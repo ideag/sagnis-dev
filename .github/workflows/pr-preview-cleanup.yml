@@ -40,7 +40,7 @@ jobs:
           is_scheduled = os.environ['IS_SCHEDULED'] == 'true'
 
           rel_check = subprocess.run(
-              ['gh', 'release', 'view', 'ci-artifacts', '--repo', repo, '--json', 'id', '--jq', '.id'],
+              ['gh', 'api', f'repos/{repo}/releases/tags/ci-artifacts', '--jq', '.id'],
               text=True, capture_output=True,
           )
           if rel_check.returncode != 0 or not rel_check.stdout.strip():
