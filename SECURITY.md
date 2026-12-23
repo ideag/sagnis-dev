@@ -1,42 +1,63 @@
 # Security Policy
 
-WordPress is an open-source publishing platform. The WordPress Security Team believes in Responsible Disclosure by alerting the security team immediately and privately of any potential vulnerabilities.
+Sagnis is a downstream WordPress distribution and is currently in pre-release alpha. We take security reports seriously and coordinate fixes privately before public disclosure.
 
-Our HackerOne program covers the Core software, as well as a variety of related projects and infrastructure.
+## Reporting a Vulnerability
 
-Full details of the WordPress Security Policy and the list of covered projects and infrastructure can be found on [HackerOne](https://hackerone.com/wordpress). You can also read more in a detailed white paper about [WordPress Security](https://wordpress.org/about/security/).
+**Report suspected vulnerabilities privately via GitHub Security Advisories:**
+
+<https://github.com/sagnis/sagnis-dev/security/advisories/new>
+
+Please **do not open public GitHub issues, pull requests, or discussions** for unresolved vulnerabilities. Do not post proof-of-concept details in public comments or upstream WordPress issues.
+
+### What to include
+
+To help us triage quickly, please provide:
+
+- **Sagnis version** (`sagnis_version()` / the version shown in Site Health or the package name).
+- **WordPress compatibility version** (`wp_get_wp_version()` or `$wp_version`).
+- **Environment:** PHP version, database (MySQL/MariaDB) version, web server, operating system, and whether the site is multisite.
+- **Impact:** what an attacker can do, required privileges or user interaction, and affected configuration.
+- **Reproduction steps and proof-of-concept material** sufficient for a maintainer to reproduce the issue on a test install.
+- Whether the issue also reproduces on **unmodified upstream WordPress** (if known), and any relevant Sagnis settings or installed plugins.
 
 ## Supported Versions
 
 | Version | Supported |
-|---------| --------- |
-| 7.1.x   | Yes       |
-| 7.0.x   | Yes       |
-| 6.9.x   | Yes       |
-| 6.8.x   | Yes       |
-| 6.7.x   | Yes       |
-| 6.6.x   | Yes       |
-| 6.5.x   | Yes       |
-| 6.4.x   | Yes       |
-| 6.3.x   | Yes       |
-| 6.2.x   | Yes       |
-| 6.1.x   | Yes       |
-| 6.0.x   | Yes       |
-| 5.9.x   | Yes       |
-| 5.8.x   | Yes       |
-| 5.7.x   | Yes       |
-| 5.6.x   | Yes       |
-| 5.5.x   | Yes       |
-| 5.4.x   | Yes       |
-| 5.3.x   | Yes       |
-| 5.2.x   | Yes       |
-| 5.1.x   | Yes       |
-| 5.0.x   | Yes       |
-| 4.9.x   | Yes       |
-| 4.8.x   | Yes       |
-| 4.7.x   | Yes       |
-| < 4.7.0 | No        |
+| --- | --- |
+| Current pre-release line (`1.0.0-alpha.1` at the time of writing, until superseded by a newer release) | Yes |
+| `main` branch | Yes |
+| Earlier alpha/beta pre-release builds, test packages from superseded commits, and self-modified distributions | No |
 
-## Reporting a Vulnerability
+Sagnis has not published an official stable release yet. Fixes are delivered as **new verified Sagnis release ZIPs** and require **manual upgrades** by site administrators until Sagnis core update infrastructure (#6) is in place.
 
-Security issues must be submitted via [HackerOne](https://hackerone.com/wordpress) and it is recommended you read the full policy document before submitting your report.
+## Response, Triage, and Coordinated Disclosure
+
+- **Acknowledgment goal:** within **5 business days** of receiving a report.
+- **Status updates:** at least every **14 days** while a report remains open and unresolved.
+- **Coordinated disclosure target:** default target of **90 days** from report to public disclosure, adjusted by agreement with the reporter for critical fixes, upstream coordination, or active exploitation.
+- **Where triage happens:** GitHub Private Vulnerability Reporting and Security Advisories. Sensitive fixes use temporary **private advisory forks** so code is not exposed in public branches or CI logs before the fix is ready.
+- **When advisories are published:** only after a fix and a clear manual upgrade path for affected installations are available.
+- **CVEs:** when appropriate and with the reporter's consent, we use GitHub's CVE-request feature for published advisories.
+- **Triage model:** advisories are triaged by project security maintainers under the repository's protected `main` branch and required package/build checks.
+
+## Sagnis Defects vs. Upstream WordPress / Gutenberg Defects
+
+Sagnis builds on WordPress core and a pinned Gutenberg build artifact. We distinguish defects introduced by Sagnis from defects in upstream components.
+
+- A report is treated as **upstream-only** (and may be redirected to the upstream project) only when **both** are true:
+  1. It reproduces on the **unmodified** affected upstream project, and
+  2. **No Sagnis code, configuration, packaging, or distribution behavior** changes its exploitability, preconditions, or impact.
+- **Official private upstream channels:**
+  - **WordPress core:** the official [WordPress security program](https://wordpress.org/about/security/) (WordPress's coordinated reporting channel on HackerOne). Never disclose unresolved vulnerabilities in public WordPress.org Trac tickets, forums, or GitHub issues.
+  - **Gutenberg and third-party dependencies:** use that project's documented security reporting channel or private vulnerability reporting.
+- **Reporter consent:** if a report arrives through a Sagnis private advisory, we will **ask for your consent** before sharing your identity or your report details with upstream maintainers.
+- **Sagnis involvement:** if Sagnis modifications affect the issue's exploitability or impact, we retain responsibility in the Sagnis process and coordinate with upstream maintainers rather than redirecting you away or leaving the report unowned.
+- **Upstream remediation tracking:** even when a root cause is upstream, we track upstream remediation and Sagnis exposure, and ship a fixed Sagnis package with manual upgrade instructions when needed.
+- **After public disclosure:** Sagnis advisories reference the upstream advisory or CVE rather than creating duplicate attribution, and do not publish non-public upstream details.
+- **No Sagnis action needed:** if a report is confirmed upstream-only and requires no Sagnis-specific change, we close Sagnis triage with a neutral explanation that avoids exposing sensitive details.
+
+## Rewards and Reporter Credit
+
+- Sagnis currently has **no bug-bounty program and makes no monetary reward commitment**.
+- We are glad to credit reporters in published advisories and release notes **when requested and appropriate**, and will obtain consent before publishing attribution details.
